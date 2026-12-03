@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
-import { getReconciliationTransactions } from '@/lib/budget-db'
-import { resolveBudgetUserId } from '@/lib/household-db'
+import { getBills, getPaychecks, getReconciliationTransactions } from '@/lib/budget-db'
+import { getIncomeSchedules, resolveBudgetUserId } from '@/lib/household-db'
+import { scheduledPayDates } from '@/lib/payperiod-planner'
 import { prettyCategory } from '@/lib/plaid-categories'
 import { classifyTransaction } from '@/lib/utils/reconcile'
 
@@ -11,6 +12,12 @@ function date(value: string | null) {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
   const parsed = new Date(value)
   return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === value ? parsed : null
+}
+
+function addAmount(group: Map<string, number>, name: string, value: unknown, count = 1) {
+  const amount = Number(value)
+  if (!Number.isFinite(amount) || amount <= 0 || count <= 0) return
+  group.set(name, (group.get(name) || 0) + Math.round(amount * 100) * count)
 }
 
 export async function GET(request: NextRequest) {
@@ -27,9 +34,15 @@ export async function GET(request: NextRequest) {
 
   try {
     const budgetUserId = await resolveBudgetUserId(auth.userId)
-    const transactions = await getReconciliationTransactions(
-      budgetUserId, start.toISOString().slice(0, 10), end.toISOString().slice(0, 10)
-    )
+    const first = start.toISOString().slice(0, 10)
+    const last = end.toISOString().slice(0, 10)
+    const inPeriod = (day?: string | null) => !!day && day >= first && day <= last
+    const [transactions, bills, paychecks, schedules] = await Promise.all([
+      getReconciliationTransactions(budgetUserId, first, last),
+      getBills(budgetUserId),
+      getPaychecks(budgetUserId),
+      getIncomeSchedules(budgetUserId),
+    ])
     const totals = { income: new Map<string, number>(), expenses: new Map<string, number>() }
     let unresolved = 0
     for (const tx of transactions) {
@@ -44,13 +57,42 @@ export async function GET(request: NextRequest) {
       if (kind !== 'income' && kind !== 'spending') continue
       const group = kind === 'income' ? totals.income : totals.expenses
       const label = prettyCategory(category)
-      group.set(label, (group.get(label) || 0) + Math.round(Math.abs(tx.amount) * 100))
+      addAmount(group, label, Math.abs(tx.amount))
     }
-    const rows = (group: Map<string, number>) => [...group]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([name, cents]) => ({ name, actual: cents / 100 }))
+    // Use source records only when transactions cannot already provide that
+    // side of the budget. A paycheck deposit or bill payment must count once.
+    const incomeSource = totals.income.size ? 'transactions' : 'paychecks'
+    const expenseSource = totals.expenses.size ? 'transactions' : 'paid bills'
+    if (incomeSource === 'paychecks') {
+      for (const paycheck of paychecks) {
+        if (inPeriod(paycheck.check_date || paycheck.pay_date)) {
+          addAmount(totals.income, paycheck.company?.trim() || 'Paychecks', paycheck.net_pay)
+        }
+      }
+    }
+    const plannedIncome = new Map<string, number>()
+    const plannedExpenses = new Map<string, number>()
+    for (const schedule of schedules) {
+      addAmount(plannedIncome, schedule.name, schedule.net_amount, scheduledPayDates(schedule, first, last).length)
+    }
+    for (const bill of bills) {
+      const name = bill.payee_name?.trim() || 'Bills'
+      if (inPeriod(bill.planned_payment_date || bill.due_date) && bill.amount_status !== 'missing') {
+        addAmount(plannedExpenses, name, bill.amount)
+      }
+      if (expenseSource === 'paid bills' && inPeriod(bill.paid_date)) {
+        const paid = Number(bill.paid_amount)
+        addAmount(totals.expenses, name, paid > 0 ? paid : bill.amount_status !== 'missing' ? bill.amount : null)
+      }
+    }
+    const rows = (actual: Map<string, number>, planned: Map<string, number>) =>
+      [...new Set([...actual.keys(), ...planned.keys()])].sort((a, b) => a.localeCompare(b))
+        .map(name => ({ name, actual: (actual.get(name) || 0) / 100, planned: (planned.get(name) || 0) / 100 }))
     return NextResponse.json({
-      currency: 'USD', income: rows(totals.income), expenses: rows(totals.expenses), unresolved,
+      currency: 'USD', income: rows(totals.income, plannedIncome),
+      expenses: rows(totals.expenses, plannedExpenses), unresolved,
+      incomeSource: totals.income.size ? incomeSource : null,
+      expenseSource: totals.expenses.size ? expenseSource : null,
     }, { headers })
   } catch (error) {
     console.error('Stillwater budget summary failed', error)
