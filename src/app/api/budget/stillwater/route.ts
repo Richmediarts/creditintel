@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
+import { getAvailableAccounts } from '@/lib/available-accounts'
 import { getBills, getPaychecks, getReconciliationTransactions } from '@/lib/budget-db'
 import { getIncomeSchedules, resolveBudgetUserId } from '@/lib/household-db'
 import { scheduledPayDates } from '@/lib/payperiod-planner'
@@ -37,11 +38,12 @@ export async function GET(request: NextRequest) {
     const first = start.toISOString().slice(0, 10)
     const last = end.toISOString().slice(0, 10)
     const inPeriod = (day?: string | null) => !!day && day >= first && day <= last
-    const [transactions, bills, paychecks, schedules] = await Promise.all([
+    const [transactions, bills, paychecks, schedules, accounts] = await Promise.all([
       getReconciliationTransactions(budgetUserId, first, last),
       getBills(budgetUserId),
       getPaychecks(budgetUserId),
       getIncomeSchedules(budgetUserId),
+      getAvailableAccounts(budgetUserId),
     ])
     const totals = { income: new Map<string, number>(), expenses: new Map<string, number>() }
     let unresolved = 0
@@ -88,7 +90,10 @@ export async function GET(request: NextRequest) {
     const rows = (actual: Map<string, number>, planned: Map<string, number>) =>
       [...new Set([...actual.keys(), ...planned.keys()])].sort((a, b) => a.localeCompare(b))
         .map(name => ({ name, actual: (actual.get(name) || 0) / 100, planned: (planned.get(name) || 0) / 100 }))
+    const availableCash = accounts.reduce((cents, account) =>
+      account.included ? cents + Math.round(account.balance * 100) : cents, 0) / 100
     return NextResponse.json({
+      availableCash,
       currency: 'USD', income: rows(totals.income, plannedIncome),
       expenses: rows(totals.expenses, plannedExpenses), unresolved,
       incomeSource: totals.income.size ? incomeSource : null,
