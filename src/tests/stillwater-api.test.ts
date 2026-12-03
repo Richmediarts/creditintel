@@ -8,11 +8,12 @@ const mocks = vi.hoisted(() => ({
   transactions: vi.fn(),
   bills: vi.fn(),
   paychecks: vi.fn(),
+  modified: vi.fn(),
   schedules: vi.fn(),
 }))
 vi.mock('@/lib/auth', () => ({ verifyToken: () => mocks.auth }))
 vi.mock('@/lib/household-db', () => ({ resolveBudgetUserId: mocks.resolve, getIncomeSchedules: mocks.schedules }))
-vi.mock('@/lib/budget-db', () => ({ getReconciliationTransactions: mocks.transactions, getBills: mocks.bills, getPaychecks: mocks.paychecks }))
+vi.mock('@/lib/budget-db', () => ({ getReconciliationTransactions: mocks.transactions, getBills: mocks.bills, getPaychecks: mocks.paychecks, getModifiedIncomes: mocks.modified }))
 
 function request(query = 'start=2026-10-01&end=2026-10-31', authenticated = true) {
   return new NextRequest('http://localhost/api/budget/stillwater?' + query, {
@@ -24,7 +25,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   mocks.auth.isExample = false
   mocks.resolve.mockResolvedValue(14)
-  for (const source of [mocks.transactions, mocks.bills, mocks.paychecks, mocks.schedules]) source.mockResolvedValue([])
+  for (const source of [mocks.transactions, mocks.bills, mocks.paychecks, mocks.modified, mocks.schedules]) source.mockResolvedValue([])
 })
 
 describe('Stillwater summary', () => {
@@ -87,5 +88,29 @@ describe('Stillwater summary', () => {
       ],
       unresolved: 0, incomeSource: 'paychecks', expenseSource: 'paid bills',
     })
+  })
+
+  it('uses the signed-in member’s paycheck when household payroll is empty', async () => {
+    mocks.paychecks.mockImplementation(async id => id === 4
+      ? [{ check_date: '2026-11-27', net_pay: 975 }]
+      : [])
+    const response = await GET(request('start=2026-11-27&end=2026-12-10'))
+    expect(await response.json()).toMatchObject({
+      income: [{ name: 'Paychecks', actual: 975, planned: 0 }], incomeSource: 'paychecks',
+    })
+    expect(mocks.modified).not.toHaveBeenCalled()
+  })
+
+  it('uses only in-period Modified Income for the signed-in user when other income is unavailable', async () => {
+    mocks.modified.mockResolvedValue([
+      { entry_date: '2026-11-27', amount: 100, notes: 'private' },
+      { entry_date: '2026-12-10', amount: 200 },
+      { entry_date: '2026-12-11', amount: 300 },
+    ])
+    const response = await GET(request('start=2026-11-27&end=2026-12-10'))
+    expect(await response.json()).toMatchObject({
+      income: [{ name: 'Modified / Extra Income', actual: 300, planned: 0 }], incomeSource: 'modified income',
+    })
+    expect(mocks.modified).toHaveBeenCalledWith(4)
   })
 })

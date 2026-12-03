@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
-import { getBills, getPaychecks, getReconciliationTransactions } from '@/lib/budget-db'
+import { getBills, getModifiedIncomes, getPaychecks, getReconciliationTransactions } from '@/lib/budget-db'
 import { getIncomeSchedules, resolveBudgetUserId } from '@/lib/household-db'
 import { scheduledPayDates } from '@/lib/payperiod-planner'
 import { prettyCategory } from '@/lib/plaid-categories'
@@ -61,12 +61,28 @@ export async function GET(request: NextRequest) {
     }
     // Use source records only when transactions cannot already provide that
     // side of the budget. A paycheck deposit or bill payment must count once.
-    const incomeSource = totals.income.size ? 'transactions' : 'paychecks'
+    let incomeSource = totals.income.size ? 'transactions' : 'paychecks'
     const expenseSource = totals.expenses.size ? 'transactions' : 'paid bills'
     if (incomeSource === 'paychecks') {
-      for (const paycheck of paychecks) {
-        if (inPeriod(paycheck.check_date || paycheck.pay_date)) {
-          addAmount(totals.income, paycheck.company?.trim() || 'Paychecks', paycheck.net_pay)
+      const addPaychecks = (records: typeof paychecks) => {
+        for (const paycheck of records) {
+          if (inPeriod(paycheck.check_date || paycheck.pay_date)) {
+            addAmount(totals.income, paycheck.company?.trim() || 'Paychecks', paycheck.net_pay)
+          }
+        }
+      }
+      addPaychecks(paychecks)
+      // The Paychecks screen is scoped to the signed-in user, even when
+      // the budget and transaction screens use the household owner's ID.
+      if (!totals.income.size && auth.userId !== budgetUserId) {
+        addPaychecks(await getPaychecks(auth.userId))
+      }
+      if (!totals.income.size) {
+        incomeSource = 'modified income'
+        // Modified / Extra Income is also personal. Keep notes private and
+        // use these entries only in the absence of payroll or bank evidence.
+        for (const entry of await getModifiedIncomes(auth.userId)) {
+          if (inPeriod(entry.entry_date)) addAmount(totals.income, 'Modified / Extra Income', entry.amount)
         }
       }
     }
