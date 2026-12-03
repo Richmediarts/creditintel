@@ -14,7 +14,7 @@ const parentWindow = window.opener;
 const isDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || "");
 
 if ((sameTab || parentWindow) && /^[a-f\d-]{36}$/.test(nonce || "") && isDate(start) && isDate(end)) {
-  status.textContent = `Share recorded income and expense totals from ${start} through ${end} with Stillwater Budget.`;
+  status.textContent = `Share budget totals for ${start} through ${end}, plus the current cash balance of your selected accounts, with Stillwater Budget.`;
   share.hidden = false;
   share.addEventListener("click", async () => {
     share.disabled = true;

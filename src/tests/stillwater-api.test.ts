@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => ({
   bills: vi.fn(),
   paychecks: vi.fn(),
   schedules: vi.fn(),
+  accounts: vi.fn(),
 }))
+vi.mock('@/lib/available-accounts', () => ({ getAvailableAccounts: mocks.accounts }))
 vi.mock('@/lib/auth', () => ({ verifyToken: () => mocks.auth }))
 vi.mock('@/lib/household-db', () => ({ resolveBudgetUserId: mocks.resolve, getIncomeSchedules: mocks.schedules }))
 vi.mock('@/lib/budget-db', () => ({ getReconciliationTransactions: mocks.transactions, getBills: mocks.bills, getPaychecks: mocks.paychecks }))
@@ -24,7 +26,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   mocks.auth.isExample = false
   mocks.resolve.mockResolvedValue(14)
-  for (const source of [mocks.transactions, mocks.bills, mocks.paychecks, mocks.schedules]) source.mockResolvedValue([])
+  for (const source of [mocks.transactions, mocks.bills, mocks.paychecks, mocks.schedules, mocks.accounts]) source.mockResolvedValue([])
 })
 
 describe('Stillwater summary', () => {
@@ -57,7 +59,7 @@ describe('Stillwater summary', () => {
     const response = await GET(request())
     expect(response.headers.get('cache-control')).toBe('private, no-store')
     expect(await response.json()).toEqual({
-      currency: 'USD',
+      currency: 'USD', availableCash: 0,
       income: [{ name: 'Income', actual: 1000.01, planned: 0 }],
       expenses: [{ name: 'Food & Drink', actual: 42.30, planned: 0 }],
       unresolved: 1, incomeSource: "transactions", expenseSource: "transactions",
@@ -77,9 +79,14 @@ describe('Stillwater summary', () => {
       { payee_name: 'Internet', amount: 65, due_date: '2026-12-11', planned_payment_date: '2026-12-10' },
       { payee_name: 'Unknown', amount: 70, due_date: '2026-12-03', amount_status: 'missing' },
     ])
+    mocks.accounts.mockResolvedValue([
+      { included: true, balance: 632.27 },
+      { included: true, balance: -14.29 },
+      { included: false, balance: 9000 },
+    ])
     const response = await GET(request('start=2026-11-27&end=2026-12-10'))
     expect(await response.json()).toEqual({
-      currency: 'USD',
+      currency: 'USD', availableCash: 617.98,
       income: [{ name: 'Employer', actual: 1200, planned: 1250 }],
       expenses: [
         { name: 'Internet', actual: 0, planned: 65 },
@@ -87,5 +94,6 @@ describe('Stillwater summary', () => {
       ],
       unresolved: 0, incomeSource: 'paychecks', expenseSource: 'paid bills',
     })
+    expect(mocks.accounts).toHaveBeenCalledWith(14)
   })
 })
