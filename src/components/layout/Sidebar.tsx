@@ -49,7 +49,7 @@ const navItems = [
 ]
 
 const budgetItems = [
-  { href: '/budget', label: 'Pay-Period Plan', icon: CalendarClock },
+  { href: '/budget', label: '50/30/20 Budget', icon: CalendarClock },
   { href: '/budget/bills', label: 'Household Bills', icon: Receipt },
   { href: '/budget/reconciliation', label: 'Spending vs Plan', icon: PieChart },
   { href: '/budget/household', label: 'Shared Household', icon: HeartHandshake },

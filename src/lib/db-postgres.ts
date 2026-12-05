@@ -535,4 +535,10 @@ export async function initPostgresSchema() {
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS budget_one_recurring_bill_per_card
     ON budget_bills (user_id,credit_card_id) WHERE credit_card_id IS NOT NULL AND is_recurring=1;`
 
+  await sql`CREATE TABLE IF NOT EXISTS budget_rule_preferences (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    preferences JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );`
+
 }

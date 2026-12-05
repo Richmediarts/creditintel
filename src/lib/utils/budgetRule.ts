@@ -27,7 +27,7 @@ export const BUCKETS: BucketDef[] = [
   {
     key: 'wants',
     title: 'Wants',
-    percent: 20,
+    percent: 30,
     color: 'amber',
     barBg: 'bg-amber-500',
     textColor: 'text-amber-600 dark:text-amber-400',
@@ -38,7 +38,7 @@ export const BUCKETS: BucketDef[] = [
   {
     key: 'savings',
     title: 'Savings & Debt',
-    percent: 30,
+    percent: 20,
     color: 'emerald',
     barBg: 'bg-emerald-500',
     textColor: 'text-emerald-600 dark:text-emerald-400',
