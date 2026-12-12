@@ -4,7 +4,7 @@
 
 @layer utilities {
   /* Keep the default muted text readable while allowing explicit dark variants. */
-  .text-gray-500:where(.dark, .dark *) {
+  .text-gray-500:not([class*="dark:text-"]):where(.dark, .dark *) {
     color: var(--color-gray-400);
   }
 }
