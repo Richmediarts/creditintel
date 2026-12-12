@@ -1,3 +1,4 @@
+import { matchUnlinkedCreditCard } from '@/lib/utils/credit-card-identity'
 import { cardDate, decorateCardDates, todayEastern, type CardDateFields } from '@/lib/utils/card-due-dates'
 import { recordCardPayment } from '@/lib/credit-card-dates'
 import { matchBillCard, DuplicateCardBillError } from '@/lib/utils/card-bill-links'
@@ -692,9 +693,9 @@ export async function getCreditCardByPlaidAccountId(userId: number, plaidAccount
   return ((await db.prepare('SELECT * FROM budget_credit_cards WHERE user_id = ? AND plaid_account_id = ?').get(userId, plaidAccountId)) as BudgetCreditCard | undefined) ?? null
 }
 
-export async function getCreditCardByLastFour(userId: number, lastFour: string): Promise<BudgetCreditCard | null> {
-  const db = getDb()
-  return ((await db.prepare('SELECT * FROM budget_credit_cards WHERE user_id = ? AND last_four = ? AND plaid_account_id IS NULL').get(userId, lastFour)) as BudgetCreditCard | undefined) ?? null
+export async function getCreditCardByLastFour(userId: number, lastFour: string, institution: string): Promise<BudgetCreditCard | null> {
+  const cards = await getDb().prepare('SELECT * FROM budget_credit_cards WHERE user_id=? AND last_four=? AND plaid_account_id IS NULL AND plaid_item_id IS NULL').all(userId,lastFour) as BudgetCreditCard[]
+  return matchUnlinkedCreditCard(cards,lastFour,institution)
 }
 
 export async function mergeCreditCardPlaid(userId: number, cardId: number, data: { plaid_account_id: string; plaid_item_id: number; name?: string; current_balance?: number; credit_limit?: number }): Promise<void> {

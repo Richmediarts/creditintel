@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
           })
           cardId = existingCard.id
         } else if (mask) {
-          const matchByLastFour = await getCreditCardByLastFour(user.userId, mask)
+          const matchByLastFour = await getCreditCardByLastFour(user.userId, mask, institutionName)
           if (matchByLastFour) {
             await mergeCreditCardPlaid(user.userId, matchByLastFour.id, { plaid_account_id: plaidAccountId, plaid_item_id: itemPk, name: institutionName || name, current_balance: balance, credit_limit: limitVal })
             cardId = matchByLastFour.id

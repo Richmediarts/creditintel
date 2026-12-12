@@ -1,3 +1,4 @@
+import { matchUnlinkedCreditCard, type CardIdentity } from '@/lib/utils/credit-card-identity'
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
 import { getDb } from '@/lib/db'
@@ -39,9 +40,10 @@ export async function POST(request: NextRequest) {
         ).get(user.userId, acct.account_id) as { id: number } | undefined
         if (existingLinked) continue
 
-        const unlinked = await db.prepare(
-          'SELECT id FROM budget_credit_cards WHERE user_id = ? AND last_four = ? AND plaid_item_id IS NULL'
-        ).get(user.userId, mask) as { id: number } | undefined
+        const candidates = await db.prepare(
+          'SELECT id,last_four,institution,name FROM budget_credit_cards WHERE user_id=? AND last_four=? AND plaid_item_id IS NULL AND plaid_account_id IS NULL'
+        ).all(user.userId,mask) as CardIdentity[]
+        const unlinked = matchUnlinkedCreditCard(candidates,mask,item.institution_name)
 
         if (unlinked) {
           const plaidLimit = acct.balances?.limit ?? 0
