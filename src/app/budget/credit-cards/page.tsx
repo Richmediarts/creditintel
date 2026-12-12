@@ -11,6 +11,8 @@ import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth-context'
 import { PlaidLinkButton } from '@/components/PlaidLinkButton'
+import { CardDueDetails } from '@/components/budget/CardDueDetails'
+import { formatCardDate } from '@/lib/utils/card-due-dates'
 
 interface CreditCardType {
   household_bill_id?: number | null
@@ -23,7 +25,14 @@ interface CreditCardType {
   credit_limit: number
   current_balance: number
   interest_rate: number
-  due_date: string
+  due_date: string | null
+  manual_due_date?: string | null
+  due_date_source?: string
+  due_day?: number | null
+  last_payment_date?: string | null
+  lender_due_checked_at?: string | null
+  lender_due_status?: string | null
+  awaiting_lender?: boolean
   plaid_account_id?: string
   plaid_item_id?: number
   is_active?: number
@@ -307,6 +316,16 @@ export default function CreditCardsPage() {
     }
   }, [user, authLoading, fetchCards, fetchPlaidItems])
 
+  useEffect(() => {
+    if (!user || user.isExample) return
+    let active = true
+    fetch('/api/budget/plaid/sync-due-dates', { method: 'POST' })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (active && data?.success) void fetchCards() })
+      .catch(() => { /* Last known dates stay visible; sync state is shown per card. */ })
+    return () => { active = false }
+  }, [user, fetchCards])
+
   const fetchRecentTx = useCallback(async () => {
     const res = await fetch('/api/budget/transactions?kind=credit&limit=10')
     if (res.ok) {
@@ -381,7 +400,7 @@ export default function CreditCardsPage() {
       credit_limit: String(card.credit_limit || ''),
       current_balance: String(card.current_balance || ''),
       interest_rate: String(card.interest_rate || ''),
-      due_date: card.due_date || '',
+      due_date: card.manual_due_date || card.due_date || '',
     })
     setError('')
     setMessage('')
@@ -402,7 +421,7 @@ export default function CreditCardsPage() {
       credit_limit: Number(form.credit_limit) || 0,
       current_balance: Number(form.current_balance) || 0,
       interest_rate: Number(form.interest_rate) || 0,
-      due_date: form.due_date,
+      ...((!editing || editing === 'new' || form.due_date !== (editing.manual_due_date || editing.due_date || '')) ? { due_date: form.due_date } : {}),
     }
 
     const isNew = !editing || editing === 'new'
@@ -431,19 +450,7 @@ export default function CreditCardsPage() {
     const res = await fetch(`/api/budget/credit-cards/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: card.name,
-        last_four: card.last_four,
-        institution: card.institution || '',
-        website: editWebsite,
-        credit_limit: Number(card.credit_limit) || 0,
-        current_balance: Number(card.current_balance) || 0,
-        interest_rate: Number(card.interest_rate) || 0,
-        due_date: card.due_date || '',
-        is_active: card.is_active !== undefined ? card.is_active : 1,
-        plaid_account_id: card.plaid_account_id || null,
-        plaid_item_id: card.plaid_item_id || null,
-      }),
+      body: JSON.stringify({ website: editWebsite }),
     })
     if (res.ok) {
       setUrlEditingId(null)
@@ -476,6 +483,10 @@ export default function CreditCardsPage() {
           const mergeData = await mergeRes.json()
           if (mergeData.merged > 0) setSyncMessage(prev => prev + ` — Linked ${mergeData.merged} card${mergeData.merged !== 1 ? 's' : ''}`)
         } catch { /* ignore */ }
+        const dateChecks = data.results?.map((result: { dueDates?: { status: string; updated: number } }) => result.dueDates).filter(Boolean) || []
+        const refreshedDates = dateChecks.reduce((sum: number, result: { updated: number }) => sum + result.updated, 0)
+        const unavailableDates = dateChecks.some((result: { status: string }) => ['unavailable','partial','reconnect'].includes(result.status))
+        setSyncMessage(previous => previous + ' — ' + refreshedDates + ' card statement date(s) refreshed' + (unavailableDates ? '; some links do not provide due dates, so recorded dates are kept.' : ''))
         await fetchCards()
         await fetchPlaidItems()
       } else {
@@ -652,14 +663,15 @@ export default function CreditCardsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Due Date</label>
+                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Manual / fallback due date</label>
                   <input
-                    type="text"
+                    type="date"
                     value={form.due_date}
                     onChange={(e) => setField('due_date', e.target.value)}
                     className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="e.g. 15th"
                   />
+                  <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-300">Issuer statement dates take priority when available. To advance a paid cycle, use Record payment.</p>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Credit Limit</label>
@@ -828,7 +840,7 @@ export default function CreditCardsPage() {
                                   <div className="min-w-0">
                                     <p className={`text-[11px] uppercase tracking-wider ${theme.subtext}`}>Cardholder</p>
                                     <p className={`text-lg font-semibold truncate ${theme.text}`}>{cardholder}</p>
-                                    <p className={`text-sm mt-0.5 ${theme.subtext}`}>{card.due_date ? `Due ${card.due_date}` : ''}</p>
+                                    <p className={`text-sm mt-0.5 ${theme.subtext}`}>{card.due_date ? 'Due ' + formatCardDate(card.due_date) : card.due_date_source?.startsWith('none') ? 'No payment due reported' : 'Due date not set'}</p>
                                   </div>
                                   <div className="text-right shrink-0">
                                     <p className={`text-[11px] uppercase tracking-wider ${theme.subtext}`}>APR</p>
@@ -837,6 +849,8 @@ export default function CreditCardsPage() {
                                 </div>
                               </div>
                             </div>
+
+                            <CardDueDetails card={card} onSaved={fetchCards} readOnly={!!user?.isExample} />
 
                             {card.household_bill_id && <Link href={`/budget/bills?bill=${card.household_bill_id}`} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-blue-700 underline dark:text-blue-300"><Receipt className="h-4 w-4" /> View household bill</Link>}
                             {!!card.bill_history?.length && <details className="mt-2 rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700">

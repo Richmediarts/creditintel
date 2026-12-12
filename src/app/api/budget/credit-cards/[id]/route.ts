@@ -33,9 +33,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const { id } = await params
     const data = await request.json()
+    if (!await getCreditCard(auth.userId, Number(id))) return NextResponse.json({ error: 'Credit card not found' }, { status: 404 })
     await updateCreditCard(auth.userId, Number(id), data)
     return NextResponse.json({ success: true })
   } catch (error) {
+    if (error instanceof RangeError) return NextResponse.json({ error: error.message }, { status: 400 })
     return NextResponse.json({ error: 'Failed to update credit card' }, { status: 500 })
   }
 }

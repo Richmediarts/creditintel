@@ -1,3 +1,5 @@
+import { cardDate, decorateCardDates, todayEastern, type CardDateFields } from '@/lib/utils/card-due-dates'
+import { recordCardPayment } from '@/lib/credit-card-dates'
 import { matchBillCard, DuplicateCardBillError } from '@/lib/utils/card-bill-links'
 import { getDb } from '@/lib/db'
 import { nextDueDate } from '@/lib/utils/recurrence'
@@ -192,7 +194,7 @@ export interface BudgetBankAccount {
   last_synced_at?: string | null
 }
 
-export interface BudgetCreditCard {
+export interface BudgetCreditCard extends CardDateFields {
   id: number
   user_id: number
   name: string
@@ -201,11 +203,16 @@ export interface BudgetCreditCard {
   credit_limit: number
   current_balance: number
   interest_rate: number
-  due_date?: string
+  due_date?: string | null
   website?: string
   is_active: number
   plaid_account_id?: string
   plaid_item_id?: number
+  due_date_source?: string
+  manual_due_date?: string | null
+  last_payment_date?: string | null
+  awaiting_lender?: boolean
+
 }
 
 export interface BudgetBill {
@@ -659,20 +666,25 @@ export async function clearBankAccountPlaid(userId: number, id: number): Promise
 }
 
 // Credit Cards
+
+const CARD_DATE_SELECT = `
+  (SELECT b.due_date FROM budget_bills b WHERE b.user_id=c.user_id AND b.credit_card_id=c.id AND b.is_recurring=1 ORDER BY b.id LIMIT 1) AS household_due_date,
+  (SELECT b.paid_date FROM budget_bills b WHERE b.user_id=c.user_id AND b.credit_card_id=c.id AND b.is_recurring=1 ORDER BY b.id LIMIT 1) AS household_paid_date
+`
 export async function getCreditCards(userId: number): Promise<BudgetCreditCard[]> {
   const db = getDb()
-  return ((await db.prepare('SELECT c.*, COALESCE((SELECT jsonb_agg(h.original_bill ORDER BY h.id) FROM budget_card_bill_history h WHERE h.user_id=c.user_id AND h.credit_card_id=c.id), \'[]\'::jsonb) AS bill_history, (SELECT b.id FROM budget_bills b WHERE b.user_id=c.user_id AND b.credit_card_id=c.id ORDER BY b.is_recurring DESC,b.id LIMIT 1) AS household_bill_id FROM budget_credit_cards c WHERE c.user_id = ? ORDER BY c.name').all(userId)) as BudgetCreditCard[]).map((c) => {
-    const row = c as unknown as Record<string, unknown>
-    if (row.due_date !== undefined && row.due_date !== null && row.due_date !== '') row.due_date = toDateString(row.due_date)
-    return c
-  })
+  const rows = await db.prepare(`
+    SELECT c.*, ${CARD_DATE_SELECT},
+      COALESCE((SELECT jsonb_agg(h.original_bill ORDER BY h.id) FROM budget_card_bill_history h WHERE h.user_id=c.user_id AND h.credit_card_id=c.id), '[]'::jsonb) AS bill_history,
+      (SELECT b.id FROM budget_bills b WHERE b.user_id=c.user_id AND b.credit_card_id=c.id ORDER BY b.is_recurring DESC,b.id LIMIT 1) AS household_bill_id
+    FROM budget_credit_cards c WHERE c.user_id=? ORDER BY c.name
+  `).all(userId) as BudgetCreditCard[]
+  return rows.map(decorateCardDates)
 }
 
 export async function getCreditCard(userId: number, id: number): Promise<BudgetCreditCard | null> {
-  const db = getDb()
-  const row = ((await db.prepare('SELECT * FROM budget_credit_cards WHERE user_id = ? AND id = ?').get(userId, id)) as BudgetCreditCard | undefined) ?? null
-  if (row && row.due_date) row.due_date = toDateString(row.due_date) || row.due_date
-  return row
+  const row = await getDb().prepare(`SELECT c.*, ${CARD_DATE_SELECT} FROM budget_credit_cards c WHERE c.user_id=? AND c.id=?`).get(userId,id) as BudgetCreditCard | undefined
+  return row ? decorateCardDates(row) : null
 }
 
 export async function getCreditCardByPlaidAccountId(userId: number, plaidAccountId: string): Promise<BudgetCreditCard | null> {
@@ -717,7 +729,7 @@ export async function addCreditCard(userId: number, data: Partial<BudgetCreditCa
     data.credit_limit || 0,
     data.current_balance || 0,
     data.interest_rate || 0,
-    data.due_date || '',
+    cardDate(data.due_date) || '',
     data.website || '',
     data.is_active !== undefined ? data.is_active : 1,
     data.plaid_account_id || null,
@@ -726,25 +738,35 @@ export async function addCreditCard(userId: number, data: Partial<BudgetCreditCa
   return Number(result.lastInsertRowid)
 }
 
+
 export async function updateCreditCard(userId: number, id: number, data: Partial<BudgetCreditCard>): Promise<void> {
   const db = getDb()
-  await db.prepare(
-    'UPDATE budget_credit_cards SET name = ?, last_four = ?, institution = ?, credit_limit = ?, current_balance = ?, interest_rate = ?, due_date = ?, website = ?, is_active = ?, plaid_account_id = ?, plaid_item_id = ? WHERE user_id = ? AND id = ?'
-  ).run(
-    data.name || '',
-    data.last_four || '',
-    data.institution || '',
-    data.credit_limit || 0,
-    data.current_balance || 0,
-    data.interest_rate || 0,
-    data.due_date || '',
-    data.website || '',
-    data.is_active !== undefined ? data.is_active : 1,
-    data.plaid_account_id || null,
-    data.plaid_item_id || null,
-    userId,
-    id
-  )
+  const existing = await db.prepare('SELECT * FROM budget_credit_cards WHERE user_id=? AND id=?').get(userId,id) as BudgetCreditCard | undefined
+  if (!existing) return
+  // Omitted properties must never erase a Plaid connection or recorded payment.
+  const fields = ['name','last_four','institution','credit_limit','current_balance','interest_rate','website','is_active','plaid_account_id','plaid_item_id'] as const
+  const sets: string[] = []
+  const values: unknown[] = []
+  for (const field of fields) if (data[field] !== undefined) { sets.push(field + ' = ?'); values.push(data[field]) }
+  const hasDate = data.due_date !== undefined
+  const due = data.due_date ? cardDate(data.due_date) : ''
+  if (hasDate && data.due_date && !due) throw new RangeError('Enter a valid credit-card due date.')
+  const dateChanged = hasDate && due !== (cardDate(existing.due_date) || '')
+  if (dateChanged) {
+    sets.push("due_date = ?","due_day = ?","manual_due_source = 'manual'","manual_due_updated_at = NOW()")
+    values.push(due,due ? Number(due.slice(8)) : null)
+  }
+  if (!sets.length) return
+  await db.prepare('UPDATE budget_credit_cards SET ' + sets.join(', ') + ' WHERE user_id=? AND id=?').run(...values,userId,id)
+  if (dateChanged) {
+    const card = await getCreditCard(userId,id)
+    if (card?.due_date) {
+      await db.prepare("UPDATE budget_bills SET due_date=?,due_date_status='confirmed' WHERE user_id=? AND credit_card_id=? AND is_recurring=1")
+        .run(card.due_date,userId,id)
+    } else {
+      await db.prepare("UPDATE budget_bills SET due_date_status='missing' WHERE user_id=? AND credit_card_id=? AND is_recurring=1").run(userId,id)
+    }
+  }
 }
 
 export async function deleteCreditCard(userId: number, id: number): Promise<void> {
@@ -919,15 +941,25 @@ export async function updateBillField(userId: number, id: number, field: string,
 export async function markBillPaid(userId: number, id: number): Promise<{ nextDueDate: string | null }> {
   const db = getDb()
   const today = new Date().toISOString().split('T')[0]
-  const bill = (await db.prepare('SELECT due_date, is_recurring, recurrence_type FROM budget_bills WHERE user_id = ? AND id = ?').get(userId, id)) as {
+  const bill = (await db.prepare('SELECT due_date, is_recurring, recurrence_type, credit_card_id, amount, amount_status FROM budget_bills WHERE user_id = ? AND id = ?').get(userId, id)) as {
     due_date: string | null
     is_recurring: number | null
     recurrence_type: string | null
+    credit_card_id?: number | null
+    amount?: number | null
+    amount_status?: string
   } | undefined
 
   if (!bill) {
     await db.prepare('UPDATE budget_bills SET is_paid = 1, paid_date = ? WHERE user_id = ? AND id = ?').run(today, userId, id)
     return { nextDueDate: null }
+  }
+
+  if (bill.credit_card_id && bill.is_recurring && bill.recurrence_type === 'monthly' && cardDate(bill.due_date)) {
+    return recordCardPayment(userId,bill.credit_card_id,{
+      paidDate: todayEastern(), coveredDueDate: cardDate(bill.due_date)!,
+      amount: bill.amount_status !== 'missing' && Number(bill.amount) > 0 ? Number(bill.amount) : null,
+    })
   }
 
   // Roll the date only for recurring bills that have a recurrence set.

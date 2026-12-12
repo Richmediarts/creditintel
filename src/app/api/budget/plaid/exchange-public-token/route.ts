@@ -1,7 +1,8 @@
+import { syncItemCardDates } from '@/lib/plaid-card-dates'
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
 import { ItemPublicTokenExchangeRequest, AccountsGetRequest, TransactionsSyncRequest } from 'plaid'
-import { addPlaidItem, addBankAccount, addCreditCard, addBill, addPayee, getPayeeByName, getAccountsByPlaidItem, getBankAccountByPlaidAccountId, getCreditCardByPlaidAccountId, upsertPlaidTransaction, updatePlaidCursor, deletePlaidTransaction, updateBankAccount, updateCreditCard, getCreditCardByLastFour, mergeCreditCardPlaid, getBankAccountByLastFour, mergeBankAccountPlaid } from '@/lib/budget-db'
+import { addPlaidItem, addBankAccount, addCreditCard, getAccountsByPlaidItem, getBankAccountByPlaidAccountId, getCreditCardByPlaidAccountId, upsertPlaidTransaction, updatePlaidCursor, deletePlaidTransaction, updateBankAccount, updateCreditCard, getCreditCardByLastFour, mergeCreditCardPlaid, getBankAccountByLastFour, mergeBankAccountPlaid } from '@/lib/budget-db'
 import { getPlaidConfig, getPlaidClient, requirePlaidConfig } from '@/lib/plaid-client'
 
 export async function POST(request: NextRequest) {
@@ -117,23 +118,6 @@ export async function POST(request: NextRequest) {
             plaid_item_id: itemPk,
           })
         }
-        if (institutionName || name) {
-          const payeeName = institutionName || name
-          const existingPayee = await getPayeeByName(user.userId, payeeName)
-          const payeeId = existingPayee ? existingPayee.id : await addPayee(user.userId, { name: payeeName })
-          await addBill(user.userId, {
-            payee_id: payeeId,
-            payee_name: payeeName,
-            amount: balance,
-            due_date: new Date().toISOString().split('T')[0],
-            is_paid: 0,
-            is_recurring: 1,
-            recurrence_type: 'monthly',
-            notes: `Credit Card Payment - ${payeeName}`,
-            credit_card_id: cardId,
-            account: payeeName,
-          })
-        }
         created.push({ type: 'credit', name: institutionName || name })
       } else if (acctType === 'loan') {
         const existingLoan = await getBankAccountByPlaidAccountId(user.userId, plaidAccountId)
@@ -196,6 +180,7 @@ export async function POST(request: NextRequest) {
       // Initial sync failure is non-fatal
     }
 
+    await syncItemCardDates(client,user.userId,{ id: itemPk, access_token: accessToken },true)
     return NextResponse.json({ success: true, accounts: created })
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)

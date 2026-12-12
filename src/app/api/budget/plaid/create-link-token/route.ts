@@ -22,8 +22,19 @@ export async function GET(request: NextRequest) {
       country_codes: [CountryCode.Us],
       user: { client_user_id: `user-${user.userId}` },
       products: [Products.Transactions],
+      optional_products: [Products.Liabilities],
     }
-    const response = await client.linkTokenCreate(request2)
+    let response
+    try {
+      response = await client.linkTokenCreate(request2)
+    } catch (error) {
+      const code = (error as { response?: { data?: { error_code?: string } } })?.response?.data?.error_code
+      if (!['INVALID_PRODUCT','PRODUCT_NOT_ENABLED','PRODUCTS_NOT_SUPPORTED'].includes(code || '')) throw error
+      // Preserve bank linking if this Plaid application does not have Liabilities.
+      const fallback = { ...request2 }
+      delete fallback.optional_products
+      response = await client.linkTokenCreate(fallback)
+    }
     return NextResponse.json({ link_token: response.data.link_token })
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)

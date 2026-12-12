@@ -541,4 +541,18 @@ export async function initPostgresSchema() {
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );`
 
+  await sql`ALTER TABLE budget_credit_cards
+    ADD COLUMN IF NOT EXISTS lender_due_date TEXT,
+    ADD COLUMN IF NOT EXISTS lender_due_checked_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS lender_due_attempted_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS lender_due_status TEXT,
+    ADD COLUMN IF NOT EXISTS lender_last_payment_date TEXT,
+    ADD COLUMN IF NOT EXISTS lender_last_payment_amount REAL,
+    ADD COLUMN IF NOT EXISTS last_manual_payment_date TEXT,
+    ADD COLUMN IF NOT EXISTS last_manual_paid_due_date TEXT,
+    ADD COLUMN IF NOT EXISTS last_manual_payment_amount REAL,
+    ADD COLUMN IF NOT EXISTS manual_due_source TEXT NOT NULL DEFAULT 'manual',
+    ADD COLUMN IF NOT EXISTS manual_due_updated_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS due_day INTEGER;`
+
 }
