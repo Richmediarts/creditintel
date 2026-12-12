@@ -32,8 +32,8 @@ export async function syncItemCardDates(client: Pick<PlaidApi, 'liabilitiesGet'>
   } catch (error) {
     const code = (error as { response?: { data?: { error_code?: string } } })?.response?.data?.error_code || ''
     const reconnect = ['ITEM_LOGIN_REQUIRED','ACCESS_NOT_GRANTED','INVALID_ACCESS_TOKEN','ITEM_NOT_FOUND','NO_ACCOUNTS'].includes(code)
-    const status = reconnect ? 'reconnect' : 'unavailable'
+    const status = code === 'ADDITIONAL_CONSENT_REQUIRED' ? 'requires_consent' : reconnect ? 'reconnect' : 'unavailable'
     await db.prepare('UPDATE budget_credit_cards SET lender_due_status=?,lender_due_attempted_at=NOW() WHERE user_id=? AND plaid_item_id=?').run(status,userId,item.id)
-    return { status, updated: 0, message: reconnect ? 'Reconnect this institution to refresh statement dates.' : 'This link did not provide statement due dates. Last known or manually recorded dates are preserved.' }
+    return { status, updated: 0, message: status === 'requires_consent' ? 'Approve statement access using Enable issuer dates for this existing connection.' : reconnect ? 'Reconnect this institution to refresh statement dates.' : 'This link did not provide statement due dates. Last known or manually recorded dates are preserved.' }
   }
 }

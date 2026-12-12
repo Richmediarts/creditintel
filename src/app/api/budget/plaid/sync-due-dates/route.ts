@@ -13,9 +13,13 @@ export async function POST(request: NextRequest) {
   if (!requirePlaidConfig(config)) return NextResponse.json({ error: 'Plaid is not configured. Manual payment dates remain available.' }, { status: 400 })
   try {
     const client = getPlaidClient(config)
-    const items = await getPlaidItems(auth.userId)
+    const body = await request.json().catch(() => ({}))
+    if (body.itemId !== undefined && (!Number.isSafeInteger(body.itemId) || body.itemId < 1)) return NextResponse.json({ error: 'Select a valid bank connection.' }, { status: 400 })
+    const owned = await getPlaidItems(auth.userId)
+    const items = body.itemId === undefined ? owned : owned.filter(item => item.id === body.itemId)
+    if (body.itemId !== undefined && !items.length) return NextResponse.json({ error: 'Connection not found.' }, { status: 404 })
     const results = []
-    for (const item of items) results.push({ item: item.institution_name, ...await syncItemCardDates(client,auth.userId,item) })
+    for (const item of items) results.push({ itemId: item.id, item: item.institution_name, ...await syncItemCardDates(client,auth.userId,item,body.force === true) })
     return NextResponse.json({ success: true, results })
   } catch {
     return NextResponse.json({ error: 'Unable to check linked statement dates.' }, { status: 500 })

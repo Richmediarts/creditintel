@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { PlaidStatementConsent } from '@/components/budget/PlaidStatementConsent'
 import { CalendarDays, Check, X } from 'lucide-react'
 import { cardDate, formatCardDate, nextCardDueDate, todayEastern } from '@/lib/utils/card-due-dates'
 
@@ -53,6 +54,7 @@ export function CardDueDetails({ card, onSaved, readOnly }: { card: DueCard; onS
     </div>
     {card.awaiting_lender && <p className="mt-2 text-xs leading-relaxed">Your recorded payment covers the issuer&apos;s last reported cycle. Showing the next recorded due date until the issuer reports a new one.</p>}
     {linked && card.due_date_source !== 'linked' && card.due_date_source !== 'none' && !card.awaiting_lender && <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{card.lender_due_status === 'reconnect' ? 'Reconnect this account to check issuer dates.' : card.lender_due_status ? 'The link is not providing a current statement due date. The last known or manually recorded date is shown.' : 'Checking linked statement dates. If the issuer does not provide them, your recorded date stays visible.'}</p>}
+    {linked && !readOnly && ['requires_consent','unavailable','reconnect'].includes(card.lender_due_status || '') && <PlaidStatementConsent itemId={card.plaid_item_id!} onUpdated={onSaved} />}
     {notice && <p role="status" className="mt-2 text-xs text-emerald-800 dark:text-emerald-300">{notice}</p>}
     {open && <form onSubmit={submit} className="mt-3 space-y-3 border-t border-blue-200 pt-3 dark:border-slate-600">
       <p className="text-xs leading-relaxed">Record a payment you already made. This does not send money or change the card balance. Only advance a cycle after its required payment is covered.</p>

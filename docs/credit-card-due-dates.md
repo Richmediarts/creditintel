@@ -13,3 +13,7 @@ Record payment only records a payment already made; it does not transfer funds o
 Card balance zero never implies payment or a new cycle. Provider refresh never marks a bill paid, overwrites a manual payment amount, or uses the entire card balance as a monthly payment. Card edits are partial so omitted Plaid identifiers and due-date metadata survive.
 
 Before changes: data/backups/before-card-due-dates-2026-12-12T17-52-05-112Z.json contains live card, bill, and archived-bill records. Regular SQLite snapshots are in data/backups/. Private backups are never committed.
+
+## Enabling statement access for existing connections
+The existing live links returned ADDITIONAL_CONSENT_REQUIRED on December 12, 2026. Enable issuer dates opens Plaid update mode for the existing owner's access token, requesting additional_consented_products=['liabilities']. The user must approve the provider consent screen. No token exchange, new item, duplicate account, or manual payment is created. After approval, force-refresh only that connection and reload its dates. API requests are owner-scoped and example accounts cannot request consent.
+Reference: https://plaid.com/docs/link/update-mode/#requesting-additional-consented-products

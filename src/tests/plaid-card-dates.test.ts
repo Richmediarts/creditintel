@@ -38,4 +38,10 @@ describe('linked statement refresh',()=>{
   await syncItemCardDates(client,1,item,true)
   expect(m.liabilities).toHaveBeenCalledOnce()
  })
+ it('identifies missing statement consent instead of calling it a generic sync failure',async()=>{
+  m.liabilities.mockRejectedValue({response:{data:{error_code:'ADDITIONAL_CONSENT_REQUIRED'}}})
+  expect((await syncItemCardDates(client,1,item,true)).status).toBe('requires_consent')
+  expect(m.apply).not.toHaveBeenCalled()
+ })
+
 })
