@@ -82,12 +82,12 @@ export function LiabilityDetails({ balance, apr, payment, kind, liens = [], prin
       <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
         {items.map(([label, value]) => <div key={label}><dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt><dd className="mt-1 font-semibold tabular-nums text-gray-900 dark:text-white">{value}</dd></div>)}
       </dl>
-      {liens.length > 0 && <div className="mt-4 rounded-xl border border-amber-200 p-3 dark:border-amber-800">
+      {liens.length > 0 && <div role="region" aria-label="Attached liens" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-slate-900 dark:border-amber-600 dark:bg-slate-900 dark:text-slate-100">
         <h4 className="font-semibold text-gray-900 dark:text-white">Attached liens</h4>
-        <dl className="mt-2 space-y-2 text-sm">{liens.map(lien => <div key={lien.name} className="flex justify-between gap-3"><dt>{lien.name}</dt><dd className="shrink-0 font-semibold tabular-nums">{fmt(lien.amount)}</dd></div>)}</dl>
-        <p className="mt-3 text-sm">Total liens: <strong>{fmt(lienTotal)}</strong></p>
-        <p className="mt-1 text-sm">Mortgage + liens: <strong>{fmt(balance + lienTotal)}</strong></p>
-        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Each lien is included once in liability totals. Lien interest terms remain unknown.</p>
+        <dl className="mt-3 space-y-3 text-sm text-slate-800 dark:text-slate-100">{liens.map(lien => <div key={lien.name} className="flex justify-between gap-3"><dt>{lien.name}</dt><dd className="shrink-0 font-semibold tabular-nums">{fmt(lien.amount)}</dd></div>)}</dl>
+        <p className="mt-3 border-t border-amber-200 pt-3 text-sm font-medium text-slate-800 dark:border-slate-600 dark:text-slate-100">Total liens: <strong className="text-amber-900 dark:text-amber-200">{fmt(lienTotal)}</strong></p>
+        <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-100">Mortgage + liens: <strong className="text-amber-900 dark:text-amber-200">{fmt(balance + lienTotal)}</strong></p>
+        <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">Each lien is included once in liability totals. Lien interest terms remain unknown.</p>
       </div>}
       {estimate.status === 'unknown_rate' && <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">Enter the APR to estimate interest. An unknown rate is not treated as 0%.</p>}
       {estimate.status === 'payment_needed' && <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{kind === 'mortgage' ? 'Enter the monthly principal-and-interest portion to estimate payoff.' : 'Enter a positive monthly payment to estimate payoff.'}</p>}
