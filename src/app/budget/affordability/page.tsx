@@ -139,7 +139,7 @@ export default function AffordabilityPage() {
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-600 dark:text-gray-300">{mortgage.liens.map(lien => <span key={lien.name}>{lien.name}: <strong>{precise(lien.amount)}</strong></span>)}</div>
           <p className="text-xs text-gray-500">Current APR {mortgage.apr == null ? 'unknown' : mortgage.apr + '%'} stays with this loan. The replacement mortgage uses the new-rate assumption below. Sale deductions use recorded balances unless you enter an official mortgage payoff override. Both lien payoffs and releases still need closing confirmation.</p>
-        </> : <p className="text-sm text-amber-700">Add a mortgage liability to connect your home-sale plan.</p>}
+        </> : <p className="text-sm text-amber-700 dark:text-amber-300">Add a mortgage liability to connect your home-sale plan.</p>}
       </CardContent></Card>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -306,7 +306,7 @@ export default function AffordabilityPage() {
           <p className="text-xs text-gray-500">Review groceries, utilities, transport and medical costs that may not be in recurring bills. Remove costs already included in mortgage escrow. Editing these assumptions does not change your saved bills.</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{expenses.map((expense, index) => <div key={expense.id} className="flex items-end gap-2">
             <label className="min-w-0 flex-1 text-xs">{expense.label}<input className={inputClass} type="number" min="0" step="0.01" value={expense.amount ?? ''} placeholder="Unknown" onChange={event => setExpenses(rows => rows.map((row, i) => i === index ? { ...row, amount: event.target.value === '' ? null : Number(event.target.value) } : row))} /></label>
-            <button type="button" className="rounded px-2 py-2 text-xs text-red-600" aria-label={'Remove ' + expense.label} onClick={() => setExpenses(rows => rows.filter((_, i) => i !== index))}>Remove</button>
+            <button type="button" className="rounded px-2 py-2 text-xs text-red-600 dark:text-red-400" aria-label={'Remove ' + expense.label} onClick={() => setExpenses(rows => rows.filter((_, i) => i !== index))}>Remove</button>
           </div>)}</div>
           <Button variant="secondary" size="sm" onClick={() => setExpenses(rows => [...rows, { id: 'manual-' + Date.now(), label: 'Additional living expenses', amount: null }])}>Add living expense</Button>
           <p className="text-xs text-gray-500">Debt and expense edits are temporary what-if inputs and reload from your budget next visit. Update the actual account or bill to change the source data.</p>
