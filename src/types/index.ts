@@ -138,6 +138,7 @@ export interface AccountDiscrepancy {
 }
 
 export interface GlobalSummary {
+  sourceBureau: Bureau
   totalAccounts: number
   totalOpen: number
   totalClosed: number

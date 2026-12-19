@@ -57,7 +57,7 @@ export function parseDate(dateStr?: string | null): Date | null {
     const m = parseInt(iso[2], 10)
     const d = parseInt(iso[3], 10)
     const dt = new Date(y, m - 1, d)
-    return isNaN(dt.getTime()) ? null : dt
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? dt : null
   }
 
   // Fall back for any other recognised format (e.g. "Sep 1, 2026").

@@ -64,6 +64,9 @@ export async function initPostgresSchema() {
     );
   `
   await sql`
+    ALTER TABLE reports ADD COLUMN IF NOT EXISTS previous_data TEXT
+  `
+  await sql`
     CREATE TABLE IF NOT EXISTS dispute_letters (
       id SERIAL PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id),

@@ -1,7 +1,9 @@
 'use client'
 
+import { computeGlobalSummary } from '@/lib/utils/credit-metrics'
+
 import React, { createContext, useContext, useReducer, useCallback, useEffect } from 'react'
-import type { Bureau, BureauReport, CreditData, GlobalSummary, MergedAccount, Account, AccountDiscrepancy } from '@/types'
+import type { Bureau, BureauReport, CreditData, MergedAccount, Account, AccountDiscrepancy } from '@/types'
 import { parseFile } from '@/lib/parsers'
 import { gzipBase64 } from '@/lib/gzip'
 import { generateAIFindings } from '@/lib/utils/analysis'
@@ -24,7 +26,6 @@ type CreditAction =
   | { type: 'SET_LOADING'; payload: boolean }
   | { type: 'SET_ANALYZING'; payload: boolean }
   | { type: 'SET_ERROR'; payload: string | null }
-  | { type: 'CLEAR_ALL' }
   | { type: 'RECOMPUTE' }
   | { type: 'REPLACE_STATE'; payload: { reports: BureauReport[]; creditData: CreditData | null } }
   | { type: 'HYDRATE'; payload: { reports: BureauReport[] } }
@@ -39,7 +40,7 @@ const initialState: CreditState = {
 
 function computeCreditData(reports: BureauReport[]): CreditData {
   const mergedAccounts = mergeAccounts(reports)
-  const globalSummary = computeGlobalSummary(reports, mergedAccounts)
+  const globalSummary = computeGlobalSummary(reports)
   const aiFindings = generateAIFindings(reports, mergedAccounts, globalSummary)
   const disputeItems = generateDisputeItems(reports, mergedAccounts)
 
@@ -133,63 +134,6 @@ function mergeAccounts(reports: BureauReport[]): MergedAccount[] {
   return results
 }
 
-function computeGlobalSummary(reports: BureauReport[], _mergedAccounts: MergedAccount[]): GlobalSummary {
-  let totalAccounts = 0, totalOpen = 0, totalClosed = 0
-  let totalDerogatory = 0, totalChargeOffs = 0, totalCollections = 0
-  let totalLateAccounts = 0, totalHardInquiries = 0, totalSoftInquiries = 0
-  let totalPublicRecords = 0, totalBankruptcies = 0
-  let totalBalance = 0, totalCreditLimit = 0
-
-  for (const report of reports) {
-    totalAccounts += report.summary.totalAccounts
-    totalOpen += report.summary.openAccounts
-    totalClosed += report.summary.closedAccounts
-    totalDerogatory += report.summary.derogatoryAccounts
-    totalChargeOffs += report.summary.chargeOffs
-    totalCollections += report.summary.collections
-    totalLateAccounts += report.summary.lateAccounts
-    totalHardInquiries += report.summary.hardInquiries
-    totalSoftInquiries += report.summary.softInquiries
-    totalPublicRecords += report.summary.publicRecords
-    totalBankruptcies += report.summary.bankruptcies
-    totalBalance += report.summary.totalBalance
-    totalCreditLimit += report.summary.totalCreditLimit
-  }
-
-  const reportCount = reports.length || 1
-  const avgBalance = totalBalance / reportCount
-  const avgLimit = totalCreditLimit / reportCount
-
-  return {
-    totalAccounts, totalOpen, totalClosed,
-    totalDerogatory, totalChargeOffs, totalCollections,
-    totalLateAccounts, totalHardInquiries, totalSoftInquiries,
-    totalPublicRecords, totalBankruptcies,
-    totalCreditUtilization: avgLimit > 0 ? (avgBalance / avgLimit) * 100 : 0,
-    totalBalance: avgBalance, totalCreditLimit: avgLimit,
-  }
-}
-
-function persistLocal(reports: BureauReport[]): void {
-  if (typeof window === 'undefined') return
-  try {
-    const clean = reports.map(({ fileData, ...rest }) => rest)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ reports: clean }))
-  } catch { /* ignore */ }
-}
-
-function loadLocal(): BureauReport[] {
-  if (typeof window === 'undefined') return []
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved) {
-      const parsed = JSON.parse(saved)
-      return parsed.reports || []
-    }
-  } catch { /* ignore */ }
-  return []
-}
-
 function reducer(state: CreditState, action: CreditAction): CreditState {
   let next: CreditState
   switch (action.type) {
@@ -207,11 +151,6 @@ function reducer(state: CreditState, action: CreditAction): CreditState {
     case 'SET_LOADING': next = { ...state, loading: action.payload }; break
     case 'SET_ANALYZING': next = { ...state, isAnalyzing: action.payload }; break
     case 'SET_ERROR': next = { ...state, error: action.payload }; break
-    case 'CLEAR_ALL': {
-      if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY)
-      next = initialState
-      break
-    }
     case 'RECOMPUTE': next = { ...state, creditData: state.reports.length > 0 ? computeCreditData(state.reports) : null }; break
     case 'REPLACE_STATE': {
       const reports = action.payload.reports
@@ -223,39 +162,40 @@ function reducer(state: CreditState, action: CreditAction): CreditState {
   return next
 }
 
-async function fetchServerReports(): Promise<BureauReport[]> {
-  try {
-    const res = await fetch('/api/reports')
-    if (res.ok) {
-      const data = await res.json()
-      return data.reports || []
-    }
-  } catch { /* ignore */ }
-  return []
+async function requestReports(url: string, options?: RequestInit) {
+  const response = await fetch(url, options)
+  if (!response.ok) throw new Error(response.status === 409
+    ? 'The saved report changed. Reload before trying again.'
+    : 'Report request failed (' + response.status + '). Please retry.')
+  const body = await response.json()
+  if (options?.method && !body.success) throw new Error('Change not confirmed. Reload to check.')
+  return body
 }
 
-async function saveReportToServer(report: BureauReport): Promise<void> {
-  try {
-    const payload: BureauReport = { ...report }
-    if (payload.fileData) {
-      payload.fileData = await gzipBase64(payload.fileData)
-      payload.fileDataGzip = true
-    }
-    await fetch('/api/reports', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bureau: report.bureau, data: payload }),
-    })
-  } catch { /* ignore */ }
+async function fetchServerReports(): Promise<{ reports: BureauReport[], restorable: Bureau[] }> {
+  const data = await requestReports('/api/reports')
+  if (!Array.isArray(data.reports)) throw new Error('Invalid reports response')
+  return data
 }
 
-async function deleteReportFromServer(bureau: Bureau): Promise<void> {
-  try {
-    await fetch(`/api/reports?bureau=${bureau}`, { method: 'DELETE' })
-  } catch { /* ignore */ }
+async function saveReportToServer(report: BureauReport, replace = false) {
+  const payload = { ...report }
+  if (payload.fileData && !payload.fileDataGzip) {
+    payload.fileData = await gzipBase64(payload.fileData)
+    payload.fileDataGzip = true
+  }
+  await requestReports('/api/reports', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bureau: report.bureau, data: payload, replace }),
+  })
 }
 
 interface CreditContextType {
+  removed: BureauReport[]
+  undoRemoval: (report: BureauReport) => Promise<void>
+  restorable: Bureau[]
+  restoreReport: (bureau: Bureau) => Promise<void>
   state: CreditState
   initialized: boolean
   uploadFile: (file: File) => Promise<void>
@@ -266,35 +206,38 @@ interface CreditContextType {
 const CreditContext = createContext<CreditContextType | null>(null)
 
 export function CreditProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth()
+  return <ReportSession key={user?.id ?? 'guest'}>{children}</ReportSession>
+}
+
+function ReportSession({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useAuth()
   const [state, dispatch] = useReducer(reducer, initialState)
   const [initialized, setInitialized] = React.useState(false)
 
+  const [removed, setRemoved] = React.useState<BureauReport[]>([])
+  const [restorable, setRestorable] = React.useState<Bureau[]>([])
+  const [readFailed, setReadFailed] = React.useState(false)
+  const [retry, setRetry] = React.useState(0)
   // Hydrate on auth state change
   useEffect(() => {
     if (authLoading) return
     let cancelled = false
 
     if (user) {
-      fetchServerReports().then(reports => {
-        if (!cancelled) {
-          dispatch({ type: 'REPLACE_STATE', payload: { reports, creditData: null } })
-        }
-        setInitialized(true)
-      })
+      fetchServerReports().then(({ reports, restorable }) => {
+        if (cancelled) return
+        setRestorable(restorable || [])
+        setReadFailed(false)
+        dispatch({ type: 'REPLACE_STATE', payload: { reports, creditData: null } })
+      }).catch(() => {
+        if (!cancelled) setReadFailed(true)
+      }).finally(() => { if (!cancelled) setInitialized(true) })
     } else {
-      dispatch({ type: 'CLEAR_ALL' })
-      setInitialized(true)
+      localStorage.removeItem(STORAGE_KEY)
     }
     return () => { cancelled = true }
-  }, [user, authLoading])
-
-  // Persist to localStorage on every state change (non-logged-in cache)
-  useEffect(() => {
-    if (initialized && !user) {
-      persistLocal(state.reports)
-    }
-  }, [state.reports, initialized, user])
+  }, [user, authLoading, retry])
 
   const uploadFile = useCallback(async (file: File) => {
     dispatch({ type: 'SET_LOADING', payload: true })
@@ -310,49 +253,70 @@ export function CreditProvider({ children }: { children: React.ReactNode }) {
       const fileName = file.name
       const data = { ...result.data, filename: fileName }
 
-      if (data.accounts.length === 0) {
-        dispatch({ type: 'SET_ERROR', payload: `Parsed ${result.bureau} report but found 0 accounts. View raw extracted text in Report Viewer → Original Document section. Data imported with available information.` })
-      }
-
-      dispatch({ type: 'ADD_REPORT', payload: data })
-      const uploadedFileData = data.fileData
+      if (!data.accounts.length) throw new Error('No accounts detected. Your existing report was kept.')
+      const previous = state.reports.find(r => r.bureau === data.bureau)
+      if (previous && !window.confirm(
+        'Replace ' + data.bureau + ' (' + previous.accounts.length + ' accounts) with ' + data.accounts.length +
+        ' accounts from ' + fileName + '? Only the last previous version will be retained.'
+      )) return
 
       if (user) {
-        await saveReportToServer(data)
-        const serverReports = await fetchServerReports()
-        const merged = serverReports.map(sr =>
-          sr.bureau === data.bureau && uploadedFileData
-            ? { ...sr, fileData: uploadedFileData, fileDataGzip: false }
-            : sr
-        )
-        dispatch({ type: 'REPLACE_STATE', payload: { reports: merged, creditData: null } })
+        await saveReportToServer(data, !!previous)
+        if (previous) setRestorable(list => [...new Set([...list, data.bureau])])
       }
+      setRemoved(list => list.filter(r => r.bureau !== data.bureau))
+      dispatch({ type: 'ADD_REPORT', payload: data })
     } catch (e: unknown) {
       dispatch({ type: 'SET_ERROR', payload: e instanceof Error ? e.message : 'Upload failed' })
     } finally {
       dispatch({ type: 'SET_LOADING', payload: false })
     }
-  }, [user])
-
-  const removeReport = useCallback((bureau: Bureau) => {
-    dispatch({ type: 'REMOVE_REPORT', payload: bureau })
-    if (user) {
-      deleteReportFromServer(bureau)
-    }
-  }, [user])
-
-  const clearAll = useCallback(() => {
-    dispatch({ type: 'CLEAR_ALL' })
-    if (user) {
-      const bureaus = state.reports.map(r => r.bureau)
-      for (const b of bureaus) {
-        deleteReportFromServer(b)
-      }
-    }
   }, [user, state.reports])
 
+  async function restoreReport(bureau: Bureau) {
+    if (!window.confirm('Swap the current and previous ' + bureau + ' reports?')) return
+    dispatch({ type: 'SET_ERROR', payload: null })
+    try {
+      await requestReports('/api/reports?bureau=' + bureau, { method: 'PATCH' })
+      setRetry(n => n + 1)
+    } catch {
+      dispatch({ type: 'SET_ERROR', payload: 'Restore not confirmed. Reload to check.' })
+    }
+  }
+
+  async function removeReports(bureaus: Bureau[]) {
+    if (!bureaus.length || !window.confirm('Remove ' + bureaus.join(', ') +
+      '? Saved versions will be deleted. You can undo the current reports until you reload or sign out.')) return
+    const failed: Bureau[] = []
+    for (const bureau of bureaus) {
+      try {
+        if (user) await requestReports('/api/reports?bureau=' + bureau, { method: 'DELETE' })
+        const current = state.reports.find(r => r.bureau === bureau)
+        if (current) setRemoved(list => [...list.filter(r => r.bureau !== bureau), current])
+        dispatch({ type: 'REMOVE_REPORT', payload: bureau })
+        setRestorable(list => list.filter(b => b !== bureau))
+      } catch {
+        failed.push(bureau)
+      }
+    }
+    dispatch({ type: 'SET_ERROR', payload: failed.length ? 'Removal not confirmed for ' + failed.join(', ') + '. Retry or reload.' : null })
+  }
+  async function undoRemoval(report: BureauReport) {
+    try {
+      if (user) await saveReportToServer(report)
+      dispatch({ type: 'ADD_REPORT', payload: report })
+      setRemoved(list => list.filter(r => r.bureau !== report.bureau))
+    } catch {
+      dispatch({ type: 'SET_ERROR', payload: 'Unable to undo removal. Retry or check for a newer report.' })
+    }
+  }
+
+  const removeReport = (bureau: Bureau) => removeReports([bureau])
+  const clearAll = () => removeReports(state.reports.map(r => r.bureau))
+
   return (
-    <CreditContext.Provider value={{ state, initialized, uploadFile, removeReport, clearAll }}>
+    <CreditContext.Provider value={{ state, initialized: user ? initialized : !authLoading, uploadFile, removeReport, clearAll, restorable, restoreReport, removed, undoRemoval }}>
+      {readFailed && <div role="alert" className="p-3 text-center">Unable to load saved reports. <button className="underline" onClick={() => setRetry(n => n + 1)}>Retry</button></div>}
       {children}
     </CreditContext.Provider>
   )

@@ -13,7 +13,7 @@ Maintain credit-dashboard Next.js app with accurate report parsing, multi-bureau
 - Next.js 16 at `/home/rich/credit-dashboard/` with SQLite at `data/credit-dashboard.db`.
 - Deployed to `retteewealth.me` via Vercel (`richmediarts-projects/credit-dashboard`).
 - DB auto-seeds from `seed/seed.json` on every Vercel cold start.
-- Admin user: `richljohnson50@gmail.com` / password `ella`.
+- Configure administrator credentials through ADMIN_EMAIL and ADMIN_PASSWORD only. Never document passwords.
 - Local dev server on `http://10.0.0.94:3000`; HMR requires `allowedDevOrigins` in `next.config.ts`.
 - **Backup policy**: Before every code change, run `node scripts/backup-db.cjs` to snapshot the local SQLite DB to `data/backups/` (keeps last 30). Then commit changes. Backups live in gitignored `data/`, never committed.
 
@@ -33,7 +33,7 @@ Maintain credit-dashboard Next.js app with accurate report parsing, multi-bureau
 - Changed logout redirect from `/login` to `/`.
 - Added "Where to Send Letters" card to dispute-letters page with mailing addresses for Experian, Equifax, and TransUnion.
 - Removed `/api/reports/enrich` call from upload flow — uploaded reports no longer overwritten by seed data.
-- Updated `seed.json` hashes to match local DB passwords (admin password: `ella`).
+- Updated `seed.json` hashes to match local DB passwords (admin password: `[redacted]`).
 - Added `showSaveFilePicker` (File System Access API) to both `.txt` and `.docx` download buttons — opens native "Save As" dialog with suggested filename.
 - Removed `fileData` stripping from `saveReportToServer` — uploaded PDF data now persists to server so Original Document Viewer shows the user's actual report, not the static fallback.
 - Comparison and dispute letters pages now use `useAuth().user.name` instead of hardcoded "Richard Johnson".
@@ -89,12 +89,12 @@ Maintain credit-dashboard Next.js app with accurate report parsing, multi-bureau
 2. Fix Experian parser — identify why uploaded Experian PDF parses to incorrect data.
 
 ### Critical Context
-- **Admin login**: `richljohnson50@gmail.com` / `ella`.
-- **DB users**: id=1 (admin), id=2 (member Richard), id=3 (member Ella).
+- **Admin login**: `richljohnson50@gmail.com` / `[redacted]`.
+- **DB users**: id=1 (admin), id=2 (member Richard), id=3 (member [redacted]).
 - Budget data lives in `budget_*` tables, all assigned to user_id=1 (Admin). Source: `/home/rich/DATA/budget_app/budget.db` (Flask app at `10.0.0.94:8080`).
 - **Vercel caveat**: DB lives in `/tmp` on Vercel and re-seeds from `seed/seed.json` on cold start — budget tables are NOT in the seed, so budget data will not persist on production Vercel, only on local dev (`data/credit-dashboard.db`).
 - `saveReportToServer()` now includes `fileData`; server stores and returns it.
-- Vercel cold starts auto-seed from `seed/seed.json` — hashes updated to match `ella` for admin.
+- Vercel cold starts auto-seed from `seed/seed.json` — hashes updated to match `[redacted]` for admin.
 - `/api/reports/enrich` route still exists but is no longer called from the upload flow.
 - Stale closure in upload merge fixed: merge now uses parsed `data.fileData` directly, not `state.reports` from the useCallback closure.
 - PDF text extraction via `pdfjs-dist` uses position-based grouping with `LINE_THRESHOLD=8`; generic parser should handle most text formats.
@@ -113,7 +113,7 @@ Maintain credit-dashboard Next.js app with accurate report parsing, multi-bureau
 - `/home/rich/credit-dashboard/src/app/summary/page.tsx`: bureau titles link to `/report-viewer?bureau=X`
 - `/home/rich/credit-dashboard/src/app/report-viewer/page.tsx`: reads `?bureau=` param; Suspense for `useSearchParams`
 - `/home/rich/credit-dashboard/src/app/dispute-letters/page.tsx`: user name from `useAuth()`; "Where to Send Letters"; `.docx` Save As; multi-item print/save/download with prompts
-- `/home/rich/credit-dashboard/seed/seed.json`: password hashes updated to match local DB (admin: `ella`)
+- `/home/rich/credit-dashboard/seed/seed.json`: password hashes updated to match local DB (admin: `[redacted]`)
 - `/home/rich/credit-dashboard/src/app/api/reports/enrich/route.ts`: standalone seed endpoint (no longer called automatically)
 - `/home/rich/credit-dashboard/src/lib/budget-db.ts`: NEW — budget schema + queries (`getPaychecks`, `getPaycheck`, `addPaycheck`, `updatePaycheck`, `deletePaycheck`, `getNextPaycheckDate`, `getBudgetStats`)
 - `/home/rich/credit-dashboard/scripts/migrate-budget.cjs`: migration from Flask `budget.db` → credit-dashboard (already run)

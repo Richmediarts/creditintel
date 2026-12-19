@@ -185,6 +185,7 @@ export default function CreditAnalysisPage() {
         </Link>
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-white">Credit Analysis</h1>
+          <p>Summary totals from {globalSummary.sourceBureau} · most reported accounts</p>
           <p className="text-sm text-gray-500">
             {user?.name || 'Consumer'}
             {reportDate ? ` \u2022 Report as of ${new Date(reportDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}` : ''}
@@ -328,7 +329,7 @@ export default function CreditAnalysisPage() {
             <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">
               <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Credit Utilization</p>
               <p className={`text-xl font-bold ${globalSummary.totalCreditUtilization > 30 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                {globalSummary.totalCreditUtilization.toFixed(1)}%
+                {globalSummary.totalCreditLimit ? globalSummary.totalCreditUtilization.toFixed(1) + '%' : 'Unavailable'}
               </p>
             </div>
             <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg">

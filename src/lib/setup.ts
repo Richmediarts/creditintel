@@ -6,8 +6,9 @@ export async function ensureAdminAccount(): Promise<void> {
   const adminCount = (await db.prepare('SELECT COUNT(*) as count FROM users WHERE role = ?').get('admin') as any).count
 
   if (adminCount === 0) {
-    const adminEmail = process.env.ADMIN_EMAIL || 'admin@creditintel.com'
-    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123'
+    const adminEmail = process.env.ADMIN_EMAIL?.trim()
+    const adminPassword = process.env.ADMIN_PASSWORD
+    if (!adminEmail || !adminPassword) return
     const adminName = process.env.ADMIN_NAME || 'Admin'
 
     const existing = await db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail.toLowerCase().trim())
@@ -23,8 +24,9 @@ export async function ensureAdminAccount(): Promise<void> {
 
 export async function ensureExampleAccount(): Promise<void> {
   const db = getDb()
-  const exampleEmail = process.env.EXAMPLE_USER_EMAIL || 'example@retteewealth.me'
-  const examplePassword = process.env.EXAMPLE_USER_PASSWORD || 'example123'
+  const exampleEmail = process.env.EXAMPLE_USER_EMAIL?.trim()
+  const examplePassword = process.env.EXAMPLE_USER_PASSWORD
+  if (!exampleEmail || !examplePassword) return
   const exampleName = process.env.EXAMPLE_USER_NAME || 'Example'
   const admin = await db.prepare('SELECT id FROM users WHERE role = ? ORDER BY id ASC LIMIT 1').get('admin')
 

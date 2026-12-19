@@ -13,7 +13,7 @@ const bureauConfig: Record<Bureau, { color: string; bg: string; border: string; 
 }
 
 export function UploadZone() {
-  const { state, uploadFile, removeReport, clearAll } = useCredit()
+  const { state, uploadFile, removeReport, clearAll, restorable, restoreReport, removed, undoRemoval } = useCredit()
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = React.useState(false)
 
@@ -47,7 +47,7 @@ export function UploadZone() {
         onDragOver={handleDrag}
         onDragLeave={handleDrag}
         onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}
+        role="group" aria-label="Report drop area"
         className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors
           ${dragging
             ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
@@ -57,7 +57,7 @@ export function UploadZone() {
       >
         <Upload className="w-10 h-10 mx-auto mb-3 text-gray-400" />
         <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-          Drop credit report files here or click to browse
+          Drop credit report files here or <button type="button" className="underline" onClick={() => fileInputRef.current?.click()}>Browse reports</button>
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
           Supports PDF (Experian, Equifax) and TXT (TransUnion) files
@@ -65,6 +65,8 @@ export function UploadZone() {
         <input ref={fileInputRef} type="file" accept=".pdf,.txt" multiple className="hidden" onChange={handleFileSelect} />
       </div>
 
+      {removed.map(r => <Button key={r.bureau} variant="ghost" onClick={() => undoRemoval(r)}>Undo removal of {r.bureau}</Button>)}
+      {restorable.map(b => <Button key={b} variant="ghost" onClick={() => restoreReport(b)}>Restore previous {b} report</Button>)}
       {state.loading && (
         <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
           <div className="animate-spin w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full" />
@@ -75,7 +77,7 @@ export function UploadZone() {
       {state.error && (
         <div className="mt-4 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg flex items-start gap-2 text-sm text-yellow-700 dark:text-yellow-300">
           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-          <span>{state.error}</span>
+          <span role="alert">{state.error}</span>
         </div>
       )}
 

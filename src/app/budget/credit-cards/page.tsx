@@ -24,7 +24,7 @@ interface CreditCardType {
   website?: string
   credit_limit: number
   current_balance: number
-  interest_rate: number
+  interest_rate: number | null
   due_date: string | null
   manual_due_date?: string | null
   due_date_source?: string
@@ -399,7 +399,7 @@ export default function CreditCardsPage() {
       website: card.website || '',
       credit_limit: String(card.credit_limit || ''),
       current_balance: String(card.current_balance || ''),
-      interest_rate: String(card.interest_rate || ''),
+      interest_rate: String(card.interest_rate ?? ''),
       due_date: card.manual_due_date || card.due_date || '',
     })
     setError('')
@@ -420,7 +420,7 @@ export default function CreditCardsPage() {
       website: form.website,
       credit_limit: Number(form.credit_limit) || 0,
       current_balance: Number(form.current_balance) || 0,
-      interest_rate: Number(form.interest_rate) || 0,
+      interest_rate: form.interest_rate.trim() === '' ? null : Number(form.interest_rate),
       ...((!editing || editing === 'new' || form.due_date !== (editing.manual_due_date || editing.due_date || '')) ? { due_date: form.due_date } : {}),
     }
 
@@ -844,7 +844,7 @@ export default function CreditCardsPage() {
                                   </div>
                                   <div className="text-right shrink-0">
                                     <p className={`text-[11px] uppercase tracking-wider ${theme.subtext}`}>APR</p>
-                                    <p className={`text-lg font-bold ${theme.text}`}>{card.interest_rate ? `${Number(card.interest_rate).toFixed(2)}%` : '—'}</p>
+                                    <p className={`text-lg font-bold ${theme.text}`}>{card.interest_rate != null ? `${Number(card.interest_rate).toFixed(2)}%` : '—'}</p>
                                   </div>
                                 </div>
                               </div>

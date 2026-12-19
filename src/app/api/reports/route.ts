@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   }
 
   const db = getDb()
-  const rows = (await db.prepare('SELECT bureau, data FROM reports WHERE user_id = ?').all(auth.userId)) as any[]
+  const rows = (await db.prepare('SELECT bureau, data, previous_data IS NOT NULL AS restorable FROM reports WHERE user_id = ?').all(auth.userId)) as { bureau: string, data: string, restorable: boolean }[]
 
   const reports = rows.map(r => {
     try {
@@ -25,7 +25,8 @@ export async function GET(request: NextRequest) {
     }
   }).filter(Boolean)
 
-  return NextResponse.json({ reports })
+  if (reports.length !== rows.length) return NextResponse.json({ error: "Unreadable saved report" }, { status: 500 })
+  return NextResponse.json({ reports, restorable: rows.filter(r => r.restorable).map(r => r.bureau) })
 }
 
 export async function POST(request: NextRequest) {
@@ -35,21 +36,22 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { bureau, data } = await request.json()
-    if (!bureau || !data) {
+    const { bureau, data, replace } = await request.json()
+    if (!['Experian', 'Equifax', 'TransUnion'].includes(bureau) || data?.bureau !== bureau || !Array.isArray(data.accounts) || !data.accounts.length || !data.summary) {
       return NextResponse.json({ error: 'Bureau and data required' }, { status: 400 })
     }
 
     const db = getDb()
-    await db.prepare(`
+    const result = await db.prepare(`
       INSERT INTO reports (user_id, bureau, data, updated_at)
       VALUES (?, ?, ?, NOW())
-      ON CONFLICT(user_id, bureau) DO UPDATE SET data = excluded.data, updated_at = NOW()
-    `).run(auth.userId, bureau, JSON.stringify(data))
+      ON CONFLICT(user_id, bureau) DO UPDATE SET previous_data = reports.data, data = excluded.data, updated_at = NOW() WHERE ? = TRUE
+    `).run(auth.userId, bureau, JSON.stringify(data), replace === true)
+    if (!result.changes) return NextResponse.json({ error: 'Report exists. Reload and confirm replacement.' }, { status: 409 })
 
     return NextResponse.json({ success: true })
-  } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Failed to save report' }, { status: 500 })
+  } catch {
+    return NextResponse.json({ error: 'Failed to save report' }, { status: 500 })
   }
 }
 
@@ -68,4 +70,14 @@ export async function DELETE(request: NextRequest) {
   await db.prepare('DELETE FROM reports WHERE user_id = ? AND bureau = ?').run(auth.userId, bureau)
 
   return NextResponse.json({ success: true })
+}
+
+export async function PATCH(request: NextRequest) {
+  const auth = getAuthUser(request)
+  if (!auth) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
+  const bureau = request.nextUrl.searchParams.get('bureau')
+  const result = await getDb().prepare(
+    'UPDATE reports SET data = previous_data, previous_data = data, updated_at = NOW() WHERE user_id = ? AND bureau = ? AND previous_data IS NOT NULL'
+  ).run(auth.userId, bureau)
+  return NextResponse.json({ success: !!result.changes }, { status: result.changes ? 200 : 409 })
 }

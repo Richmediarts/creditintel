@@ -18,26 +18,29 @@ export default function SearchResultsPage() {
 function SearchContent() {
   const searchParams = useSearchParams()
   const q = searchParams.get('q') || ''
+  const [retry, setRetry] = useState(0)
+  return <Results key={JSON.stringify([q, retry])} q={q} onRetry={() => setRetry(n => n + 1)} />
+}
+
+function Results({ q, onRetry }: { q: string, onRetry: () => void }) {
   const [results, setResults] = useState<Array<{ type: string; title: string; subtitle?: string; href: string }>>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(q))
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    if (!q) {
-      setResults([])
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    fetch(`/api/search?q=${encodeURIComponent(q)}`)
-      .then(res => res.json())
-      .then(data => {
-        setResults(data.results || [])
-        setLoading(false)
+    if (!q) return
+    const controller = new AbortController()
+    const { signal } = controller
+    fetch('/api/search?q=' + encodeURIComponent(q), { signal })
+      .then(async res => {
+        if (!res.ok) throw new Error('Search failed')
+        const data = await res.json()
+        if (!Array.isArray(data.results)) throw new Error('Invalid results')
+        if (!signal.aborted) setResults(data.results)
       })
-      .catch(() => {
-        setResults([])
-        setLoading(false)
-      })
+      .catch(() => { if (!signal.aborted) setFailed(true) })
+      .finally(() => { if (!signal.aborted) setLoading(false) })
+    return () => controller.abort()
   }, [q])
 
   return (
@@ -51,6 +54,8 @@ function SearchContent() {
 
       {loading ? (
         <p className="text-sm text-gray-500 p-4">Searching...</p>
+      ) : failed ? (
+        <p role="alert">Search failed. <button className="underline" onClick={onRetry}>Retry</button></p>
       ) : results.length === 0 ? (
         <p className="text-sm text-gray-500 p-4">No results found.</p>
       ) : (

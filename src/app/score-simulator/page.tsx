@@ -1,5 +1,7 @@
 'use client'
 
+import { simulateAction } from '@/lib/utils/credit-metrics'
+
 import React, { useState, useEffect } from 'react'
 import { ArrowLeft, TrendingUp, CreditCard, AlertTriangle, Shield, XCircle, Search, RotateCcw, Clock, ChevronRight, Check } from 'lucide-react'
 import Link from 'next/link'
@@ -8,7 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth-context'
 import { useCredit } from '@/lib/store/creditStore'
-import type { Bureau, FicoScores, BureauReport } from '@/types'
+import type { Bureau, FicoScores } from '@/types'
 import UtilizationSimulator from '@/components/UtilizationSimulator'
 import AddCreditSimulator from '@/components/AddCreditSimulator'
 
@@ -61,79 +63,6 @@ const ACTIONS: SimAction[] = [
   { id: 'open_card', label: 'Open New Card', description: 'Add a new revolving account', icon: <CreditCard className="w-5 h-5" />, timeline: '6-12 months' },
 ]
 
-interface BureauImpact {
-  bureau: Bureau
-  currentScore: number
-  newScore: number
-  impact: number
-  affected: number
-}
-
-function simulateAction(actionIds: string[], reports: BureauReport[], baseScores: FicoScores): BureauImpact[] {
-  return BUREAUS.map(bureau => {
-    const currentScore = baseScores[bureau]?.score || 650
-    const report = reports.find(r => r.bureau === bureau)
-
-    if (!report) return { bureau, currentScore, newScore: currentScore, impact: 0, affected: 0 }
-
-    const s = report.summary
-    let totalImpact = 0
-    let totalAffected = 0
-
-    for (const actionId of actionIds) {
-      switch (actionId) {
-        case 'pay_down': {
-          if (s.creditUtilization > 10) {
-            const reduction = s.creditUtilization - 10
-            totalImpact += Math.min(Math.floor(reduction / 5) * 8, 45)
-            totalAffected += report.accounts.filter(a => a.creditLimit && (a.balance / a.creditLimit) > 0.3).length
-          }
-          break
-        }
-        case 'remove_late': {
-          if (s.lateAccounts > 0) {
-            totalImpact += Math.min(s.lateAccounts * 12, 50)
-            totalAffected += s.lateAccounts
-          }
-          break
-        }
-        case 'remove_collection': {
-          if (s.collections > 0) {
-            totalImpact += Math.min(s.collections * 20, 40)
-            totalAffected += s.collections
-          }
-          break
-        }
-        case 'remove_chargeoff': {
-          if (s.chargeOffs > 0) {
-            totalImpact += Math.min(s.chargeOffs * 15, 45)
-            totalAffected += s.chargeOffs
-          }
-          break
-        }
-        case 'remove_inquiries': {
-          if (s.hardInquiries > 3) {
-            const excess = s.hardInquiries - 3
-            totalImpact += Math.min(excess * 5, 20)
-            totalAffected += excess
-          }
-          break
-        }
-        case 'open_card': {
-          const mixBonus = s.totalAccounts > 0 && report.accounts.every(a => a.accountType === 'Revolving') ? 10 : 0
-          totalImpact += -5 + mixBonus
-          totalAffected += 1
-          break
-        }
-      }
-    }
-
-    const impact = Math.min(totalImpact, 100)
-    const newScore = Math.max(300, Math.min(850, currentScore + impact))
-    return { bureau, currentScore, newScore, impact, affected: totalAffected }
-  })
-}
-
 export default function ScoreSimulatorPage() {
   const { user } = useAuth()
   const { state } = useCredit()
@@ -158,13 +87,8 @@ export default function ScoreSimulatorPage() {
     )
   }
 
-  const longestTimeline = selectedActions.length > 0
-    ? Math.max(...selectedActions.map(id => {
-        const a = ACTIONS.find(a => a.id === id)
-        const match = a?.timeline.match(/(\d+)/)
-        return match ? parseInt(match[1]) : 0
-      }))
-    : 0
+  const timelines = ACTIONS.filter(a => selectedActions.includes(a.id))
+    .map(a => a.label + ': ' + a.timeline).join(' · ')
 
   return (
     <div className="space-y-6">
@@ -250,7 +174,7 @@ export default function ScoreSimulatorPage() {
                   {selectedActions.length} actions selected
                 </p>
                 <p className="text-[10px] text-blue-600/70 dark:text-blue-400/70 mt-0.5">
-                  Combined timeline: up to {longestTimeline} days. Impacts are additive (capped at +100 pts max).
+                  Illustrative timeframes · {timelines}
                 </p>
               </div>
             )}
@@ -285,9 +209,12 @@ export default function ScoreSimulatorPage() {
               </Button>
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-4 -mt-2">
-              After: {selectedActions.map(id => ACTIONS.find(a => a.id === id)?.label.toLowerCase()).join(', ')} &bull; Timeline: up to {longestTimeline} days
+              After: {selectedActions.map(id => ACTIONS.find(a => a.id === id)?.label.toLowerCase()).join(', ')} &bull; Estimates · {timelines}
             </p>
             <div className="space-y-4">
+              {BUREAUS.filter(b => !results.some(r => r.bureau === b)).map(b => (
+                <p key={b}>{b}: {scores[b]?.score == null ? 'Score unavailable' : 'Report or valid score required'}</p>
+              ))}
               {results.map((r, i) => (
                 <div key={i} className={`p-4 rounded-xl border ${BUREAU_STYLES[r.bureau].lightBg} border-gray-200 dark:border-gray-700`}>
                   <div className="flex items-center justify-between mb-3 flex-wrap gap-y-3">

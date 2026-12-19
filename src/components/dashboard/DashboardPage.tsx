@@ -52,7 +52,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Summary Bar */}
+      <h2 className="font-semibold">{globalSummary.sourceBureau} overview · most reported accounts</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
         <SummaryStat label="Total Accounts" value={globalSummary.totalAccounts} />
         <SummaryStat label="Open Accounts" value={globalSummary.totalOpen} />
@@ -67,7 +67,7 @@ export function DashboardPage() {
         <SummaryStat label="Hard Inquiries" value={globalSummary.totalHardInquiries} variant={globalSummary.totalHardInquiries > 10 ? 'warning' : 'default'} />
         <SummaryStat label="Soft Inquiries" value={globalSummary.totalSoftInquiries} />
         <SummaryStat label="Late Accounts" value={globalSummary.totalLateAccounts} variant="warning" />
-        <SummaryStat label="Utilization" value={formatPercentage(globalSummary.totalCreditUtilization)} />
+        <SummaryStat label="Utilization" value={globalSummary.totalCreditLimit ? formatPercentage(globalSummary.totalCreditUtilization) : 'Unavailable'} />
       </div>
 
       {/* Bureau Cards */}

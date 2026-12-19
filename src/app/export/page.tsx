@@ -33,7 +33,9 @@ export default function ExportPage() {
     let csv = 'Bureau,Creditor,Account Type,Balance,Credit Limit,Status,Date Opened\n'
     for (const report of creditData.reports) {
       for (const account of report.accounts) {
-        csv += `${report.bureau},"${account.creditorName}",${account.accountType},${account.balance},${account.creditLimit || 0},${account.status},${account.dateOpened}\n`
+        const fields = [report.bureau, account.creditorName, account.accountType, account.balance,
+          account.creditLimit ?? '', account.status, account.dateOpened]
+        csv += fields.map(csvField).join(',') + '\r\n'
       }
     }
     const blob = new Blob([csv], { type: 'text/csv' })
@@ -78,34 +80,34 @@ export default function ExportPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={exportJSON}>
+        <Card className="relative hover:shadow-md transition-shadow">
           <CardContent className="p-6 text-center">
             <FileJson className="w-10 h-10 mx-auto text-blue-500 mb-3" />
-            <h3 className="font-medium text-gray-900 dark:text-white">Export JSON</h3>
+            <h3 className="font-medium text-gray-900 dark:text-white"><button type="button" className="after:absolute after:inset-0 after:rounded-xl" onClick={exportJSON}>Export JSON</button></h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Full data in JSON format</p>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={exportCSV}>
+        <Card className="relative hover:shadow-md transition-shadow">
           <CardContent className="p-6 text-center">
             <FileSpreadsheet className="w-10 h-10 mx-auto text-emerald-500 mb-3" />
-            <h3 className="font-medium text-gray-900 dark:text-white">Export CSV</h3>
+            <h3 className="font-medium text-gray-900 dark:text-white"><button type="button" className="after:absolute after:inset-0 after:rounded-xl" onClick={exportCSV}>Export CSV</button></h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Spreadsheet-compatible format</p>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={printReport}>
+        <Card className="relative hover:shadow-md transition-shadow">
           <CardContent className="p-6 text-center">
             <Printer className="w-10 h-10 mx-auto text-purple-500 mb-3" />
-            <h3 className="font-medium text-gray-900 dark:text-white">Print Report</h3>
+            <h3 className="font-medium text-gray-900 dark:text-white"><button type="button" className="after:absolute after:inset-0 after:rounded-xl" onClick={printReport}>Print Report</button></h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Print-friendly view</p>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={exportDisputeSummary}>
+        <Card className="relative hover:shadow-md transition-shadow">
           <CardContent className="p-6 text-center">
             <Download className="w-10 h-10 mx-auto text-orange-500 mb-3" />
-            <h3 className="font-medium text-gray-900 dark:text-white">Dispute Summary</h3>
+            <h3 className="font-medium text-gray-900 dark:text-white"><button type="button" className="after:absolute after:inset-0 after:rounded-xl" onClick={exportDisputeSummary}>Dispute Summary</button></h3>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Text file with dispute items</p>
           </CardContent>
         </Card>
@@ -125,4 +127,8 @@ export default function ExportPage() {
       ))}
     </div>
   )
+}
+
+function csvField(value: unknown) {
+  return '"' + String(value ?? '').replaceAll('"', '""') + '"'
 }

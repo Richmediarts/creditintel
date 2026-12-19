@@ -203,7 +203,7 @@ export interface BudgetCreditCard extends CardDateFields {
   institution?: string
   credit_limit: number
   current_balance: number
-  interest_rate: number
+  interest_rate: number | null
   due_date?: string | null
   website?: string
   is_active: number
@@ -729,7 +729,7 @@ export async function addCreditCard(userId: number, data: Partial<BudgetCreditCa
     data.institution || '',
     data.credit_limit || 0,
     data.current_balance || 0,
-    data.interest_rate || 0,
+    data.interest_rate ?? null,
     cardDate(data.due_date) || '',
     data.website || '',
     data.is_active !== undefined ? data.is_active : 1,

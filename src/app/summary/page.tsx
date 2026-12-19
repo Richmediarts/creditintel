@@ -75,7 +75,7 @@ export default function SummaryPage() {
       {/* Global Summary */}
       <Card>
         <CardContent className="p-4">
-          <CardTitle className="mb-4">Combined Credit Profile</CardTitle>
+          <CardTitle className="mb-4">{globalSummary.sourceBureau} overview · most reported accounts</CardTitle>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <SummaryDetail label="Total Accounts" value={globalSummary.totalAccounts} />
             <SummaryDetail label="Open Accounts" value={globalSummary.totalOpen} />
@@ -97,14 +97,14 @@ export default function SummaryPage() {
       <Card>
         <CardContent className="p-4">
           <div className="flex items-center justify-between mb-2 flex-wrap gap-y-3">
-            <CardTitle>Credit Utilization</CardTitle>
+            <CardTitle>{globalSummary.sourceBureau} Credit Utilization</CardTitle>
             <span className="text-lg font-bold text-gray-900 dark:text-white">
-              {globalSummary.totalCreditUtilization.toFixed(1)}%
+              {globalSummary.totalCreditLimit ? globalSummary.totalCreditUtilization.toFixed(1) + '%' : 'Unavailable'}
             </span>
           </div>
-          <Progress value={globalSummary.totalCreditUtilization} variant={globalSummary.totalCreditUtilization > 50 ? 'danger' : globalSummary.totalCreditUtilization > 30 ? 'warning' : 'success'} className="h-4" showLabel />
+          {globalSummary.totalCreditLimit > 0 && <Progress value={globalSummary.totalCreditUtilization} variant={globalSummary.totalCreditUtilization > 50 ? 'danger' : globalSummary.totalCreditUtilization > 30 ? 'warning' : 'success'} className="h-4" showLabel />}
           <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-1 flex-wrap gap-y-3">
-            <span>Total Balance: {formatCurrency(globalSummary.totalBalance)}</span>
+            <span>Revolving balance: {formatCurrency(globalSummary.totalCreditLimit * globalSummary.totalCreditUtilization / 100)}</span>
             <span>Total Limit: {formatCurrency(globalSummary.totalCreditLimit)}</span>
           </div>
         </CardContent>
