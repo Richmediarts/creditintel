@@ -1,3 +1,4 @@
+import { BillDateError } from '@/lib/utils/bill-dates'
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
 import { getBill, updateBill, updateBillField, markBillPaid, markBillUnpaid, deleteBill } from '@/lib/budget-db'
@@ -51,6 +52,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
     return NextResponse.json({ success: true })
   } catch (error) {
+    if (error instanceof BillDateError) return NextResponse.json({ error: error.message }, { status: 400 })
     return NextResponse.json({ error: 'Failed to update bill' }, { status: 500 })
   }
 }

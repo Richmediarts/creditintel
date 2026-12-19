@@ -1,3 +1,4 @@
+import { validateBillDates, BillDateError, validBillDate } from '@/lib/utils/bill-dates'
 import { matchUnlinkedCreditCard } from '@/lib/utils/credit-card-identity'
 import { cardDate, decorateCardDates, todayEastern, type CardDateFields } from '@/lib/utils/card-due-dates'
 import { recordCardPayment } from '@/lib/credit-card-dates'
@@ -846,6 +847,7 @@ export async function getBill(userId: number, id: number): Promise<BudgetBill | 
 }
 
 export async function addBill(userId: number, data: Partial<BudgetBill>): Promise<number> {
+  validateBillDates(data)
   const db = getDb()
   const linkedCardId = data.credit_card_id || (data.is_recurring
     ? matchBillCard({ ...data, id: 0 }, await getCreditCards(userId)) : null)
@@ -887,6 +889,7 @@ export async function addBill(userId: number, data: Partial<BudgetBill>): Promis
 }
 
 export async function updateBill(userId: number, id: number, data: Partial<BudgetBill>): Promise<void> {
+  validateBillDates(data)
   const db = getDb()
   // Only touch columns the caller actually sent — richer household fields are
   // optional, so a plain edit from the old UI must not wipe them to defaults.
@@ -923,6 +926,7 @@ export async function updateBill(userId: number, id: number, data: Partial<Budge
 }
 
 export async function updateBillField(userId: number, id: number, field: string, value: unknown): Promise<void> {
+  validateBillDates({ [field]: value })
   const db = getDb()
   const allowedFields = ['payee_id', 'payee_name', 'amount', 'due_date', 'is_paid', 'paid_date', 'is_recurring', 'recurrence_type', 'notes', 'category_id', 'account', 'credit_card_id', 'url', 'planned_payment_date', 'owner', 'responsible_user_id', 'share_percent', 'amount_status', 'due_date_status', 'payment_account_id', 'paid_amount']
   if (!allowedFields.includes(field)) return
@@ -956,6 +960,8 @@ export async function markBillPaid(userId: number, id: number): Promise<{ nextDu
     return { nextDueDate: null }
   }
 
+  const due = toDateString(bill.due_date)
+  if (due && !validBillDate(due)) throw new BillDateError('Correct the due date before recording payment.')
   if (bill.credit_card_id && bill.is_recurring && bill.recurrence_type === 'monthly' && cardDate(bill.due_date)) {
     return recordCardPayment(userId,bill.credit_card_id,{
       paidDate: todayEastern(), coveredDueDate: cardDate(bill.due_date)!,
@@ -964,7 +970,8 @@ export async function markBillPaid(userId: number, id: number): Promise<{ nextDu
   }
 
   // Roll the date only for recurring bills that have a recurrence set.
-  const next = bill.is_recurring ? nextDueDate(bill.due_date, bill.recurrence_type || '') : null
+  const next = bill.is_recurring ? nextDueDate(due, bill.recurrence_type || '') : null
+  if (bill.is_recurring && !next) throw new BillDateError('Check the due date and recurrence before recording payment.')
 
   if (next) {
     await db.prepare(

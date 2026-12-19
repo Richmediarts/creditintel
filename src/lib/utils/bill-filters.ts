@@ -1,3 +1,4 @@
+import { validBillDate } from './bill-dates'
 export interface BillFilters {
   payee: string; owner: string; dueFrom: string; dueTo: string;
   plannedFrom: string; plannedTo: string; minAmount: string; maxAmount: string;
@@ -11,7 +12,7 @@ interface FilterableBill {
 }
 function inRange(value: string | null | undefined, from: string, to: string): boolean {
   if (!from && !to) return true
-  if (!value) return false
+  if (!validBillDate(value)) return false
   const date = value.slice(0, 10)
   return (!from || date >= from) && (!to || date <= to)
 }

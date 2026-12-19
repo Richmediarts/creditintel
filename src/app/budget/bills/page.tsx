@@ -1,10 +1,12 @@
 'use client'
 
-import React, { Suspense, useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import './bills.css'
+import { validBillDate } from '@/lib/utils/bill-dates'
+import React, { Suspense, useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
-  Receipt, PlusCircle, ArrowRight, Check, X, Trash2,
+  UserRound, Coins, Receipt, PlusCircle, ArrowRight, Check, X, Trash2,
   Edit, CalendarDays, ExternalLink, CheckCircle2 as CheckCircleIcon,
   ListFilter, Calendar as CalendarIcon, Columns3, Landmark,
 } from 'lucide-react'
@@ -17,7 +19,7 @@ import { filterBills, EMPTY_BILL_FILTERS, type BillFilters } from '@/lib/utils/b
 import { BILL_CATEGORIES as SECTIONS } from '@/lib/utils/billCategories'
 import {
   RECURRENCE_OPTIONS, recurrenceLabel, nextDueDate, formatDueDate,
-  toDateString, parseDate,
+  toDateString, parseDate, daysUntil,
 } from '@/lib/utils/recurrence'
 
 // ---------------------------------------------------------------------------
@@ -66,19 +68,18 @@ const DUE_STATUS_OPT = [
   { value: 'missing', label: '? Not yet known' },
 ] as const
 
+async function loadBills(signal?: AbortSignal): Promise<Bill[]> {
+  const res = await fetch('/api/budget/bills', { signal })
+  if (!res.ok) throw new Error('Could not load bills')
+  return (await res.json()).bills
+}
+
 const fmt = (n: number): string =>
   '$' + (Number.isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
-function daysUntil(dateStr: string): number {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const d = new Date(dateStr + 'T00:00:00')
-  d.setHours(0, 0, 0, 0)
-  return Math.round((d.getTime() - today.getTime()) / 86400000)
-}
-
 function dueBadge(dueDate: string) {
   const d = daysUntil(dueDate)
+  if (d === null) return null
   if (d < 0) return { text: `Overdue ${-d}d`, cls: 'bg-red-600 text-white' }
   if (d === 0) return { text: 'Due Today', cls: 'bg-amber-500 text-black' }
   if (d <= 7) return { text: `${d} days`, cls: 'bg-amber-500 text-black' }
@@ -93,12 +94,6 @@ function normalizeName(name?: string): string {
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim()
-}
-
-function formatDate(dateStr: string): string {
-  const d = new Date(dateStr + 'T00:00:00')
-  if (isNaN(d.getTime())) return dateStr || '—'
-  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 const EMPTY_FORM = {
@@ -164,19 +159,24 @@ function BillsContent() {
     })
   }
 
-  const fetchBills = useCallback(async () => {
-    const res = await fetch('/api/budget/bills')
-    if (res.ok) {
-      const data = await res.json()
-      setBills(data.bills)
+  const fetchBills = async () => {
+    try {
+      setBills(await loadBills())
+    } catch {
+      setError('Could not refresh bills. Please reload.')
     }
-    setLoading(false)
-  }, [])
+  }
 
   useEffect(() => {
     if (!authLoading && !user) { router.push('/login'); return }
-    if (user) fetchBills()
-  }, [user, authLoading, fetchBills])
+    if (!user) return
+    const controller = new AbortController()
+    loadBills(controller.signal)
+      .then(data => { if (!controller.signal.aborted) setBills(data) })
+      .catch(() => { if (!controller.signal.aborted) setError('Could not load bills. Please reload.') })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [user, authLoading, router])
 
   useEffect(() => {
     if (!user) return
@@ -193,7 +193,7 @@ function BillsContent() {
   // ---------------- derived helpers ----------------
 
   const effectivePayDate = (b: Bill): string | null =>
-    b.planned_payment_date || b.due_date || null
+    validBillDate(b.planned_payment_date) ? b.planned_payment_date : validBillDate(b.due_date) ? b.due_date : null
 
   const owed = (b: Bill): number => {
     if (b.is_paid) return 0
@@ -211,7 +211,7 @@ function BillsContent() {
     const start = (() => {
       const today = toDateString(new Date())
       const a = anchor
-      if (!a) return today
+      if (!validBillDate(a)) return today
       // shift anchor forward/back so windows step 14 days from it
       const ad = parseDate(a)!
       const tod = parseDate(today)!
@@ -257,10 +257,15 @@ function BillsContent() {
 
   const handleTogglePaid = async (bill: Bill) => {
     const newPaid = !bill.is_paid
+    setError('')
     if (newPaid) {
       const isRecurring = !!bill.is_recurring
       const rollTo = isRecurring ? nextDueDate(bill.due_date, bill.recurrence_type || '') : null
-      const when = rollTo ? formatDueDate(rollTo) : 'the current date'
+      if ((bill.due_date && !validBillDate(bill.due_date)) || (isRecurring && !rollTo)) {
+        setError('Correct the due date and recurrence before marking this bill paid.')
+        return
+      }
+      const when = rollTo ? formatDueDate(rollTo) : ''
       const message = isRecurring
         ? `Mark "${bill.payee_name || 'this bill'}" paid?\n\nIt repeats ${recurrenceLabel(bill.recurrence_type).toLowerCase()}, so the due date will move to ${when} and it will return to your unpaid list.`
         : `Mark "${bill.payee_name || 'this bill'}" paid?\n\nThis bill is not set to recurring, so it will stay closed and will not reappear.`
@@ -277,7 +282,12 @@ function BillsContent() {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paid: newPaid }),
-    })
+    }).catch(() => null)
+    if (!res?.ok) {
+      setError('Payment status was not saved. Check the date and try again.')
+      await fetchBills()
+      return
+    }
     if (newPaid) {
       const data = await res.json().catch(() => ({}))
       if (data.nextDueDate) {
@@ -372,9 +382,14 @@ function BillsContent() {
       cancelInlineEdit()
       return
     }
+    setError('')
     const raw = inlineValue.trim()
     if (!raw) {
       cancelInlineEdit()
+      return
+    }
+    if (field !== 'amount' && !validBillDate(raw)) {
+      setError('Enter a valid calendar date.')
       return
     }
     const value = field === 'amount' ? (parseFloat(raw) || 0) : raw
@@ -385,11 +400,15 @@ function BillsContent() {
       setForm((f) => ({ ...f, [field]: field === 'amount' ? String(value) : value }))
     }
     cancelInlineEdit()
-    await fetch(`/api/budget/bills/${bill.id}`, {
+    const saved = await fetch(`/api/budget/bills/${bill.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ field, value }),
-    })
+    }).catch(() => null)
+    if (!saved?.ok) {
+      setError('Could not save your edit. Check the value and try again.')
+      await fetchBills()
+    }
   }
 
   const handleInlineKeyDown = (e: React.KeyboardEvent, bill: Bill, field: 'due_date' | 'amount' | 'planned_payment_date') => {
@@ -405,6 +424,8 @@ function BillsContent() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    if (form.due_date && !validBillDate(form.due_date)) return setError('Enter a valid due date.')
+    if (form.planned_payment_date && !validBillDate(form.planned_payment_date)) return setError('Enter a valid planned payment date.')
     setSaving(true)
 
     const amountKnown = form.amount_status !== 'missing'
@@ -447,8 +468,8 @@ function BillsContent() {
 
   const totalUnpaid = visibleBills.reduce((s, b) => s + owed(b), 0)
   const unknownAmounts = visibleBills.filter((b) => !b.is_paid && (b.amount_status === 'missing' || !(Number(b.amount) > 0))).length
-  const missingDates = visibleBills.filter((b) => !b.is_paid && !b.due_date).length
-  const overdueBills = visibleBills.filter((b) => !b.is_paid && b.due_date && daysUntil(b.due_date) < 0)
+  const missingDates = visibleBills.filter((b) => !b.is_paid && !validBillDate(b.due_date)).length
+  const overdueBills = visibleBills.filter((b) => !b.is_paid && validBillDate(b.due_date) && (daysUntil(b.due_date) ?? 0) < 0)
 
   const now = new Date()
   const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
@@ -541,7 +562,8 @@ function BillsContent() {
 
   const renderBillRow = (bill: Bill) => {
     const payDate = effectivePayDate(bill)
-    const b = payDate ? dueBadge(payDate) : null
+    const invalidDue = !!bill.due_date && !validBillDate(bill.due_date)
+    const b = payDate && !invalidDue ? dueBadge(payDate) : null
     const isFocused = focusId && Number(focusId) === bill.id
     const amtStatus = bill.amount_status || 'confirmed'
     const isUnknown = amtStatus === 'missing' || !(Number(bill.amount) > 0)
@@ -556,7 +578,7 @@ function BillsContent() {
         }}
         className={`border-t border-gray-100 dark:border-gray-800 ${bill.is_paid ? 'bg-green-50/40 dark:bg-green-900/10' : ''} ${isFocused ? 'bill-focus-ring' : ''}`}
       >
-        <td className="py-2 pr-2">
+        <td className="bill-payee py-2 pr-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => handleTogglePaid(bill)}
@@ -595,7 +617,7 @@ function BillsContent() {
                 ? <StatusPill status="missing" label="Unknown amount" />
                 : amtStatus === 'estimated'
                   ? <StatusPill status="estimated" />
-                  : <StatusPill status="confirmed" />}
+                  : <StatusPill status="confirmed" label="Amount confirmed" />}
             {partial > 0 && !bill.is_paid && (
               <span className="pill pill-info" title={`${fmt(partial)} paid so far`}>⧗ {fmt(partial)} paid</span>
             )}
@@ -604,7 +626,7 @@ function BillsContent() {
             )}
           </div>
         </td>
-        <td className="py-2 px-2 whitespace-nowrap">
+        <td className="bill-date py-2 px-2 whitespace-nowrap">
           {inlineEdit && inlineEdit.id === bill.id && inlineEdit.field === 'due_date' ? (
             <input
               type="date"
@@ -621,9 +643,9 @@ function BillsContent() {
               title="Click to edit due date"
               className="text-xs text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 cursor-text text-left"
             >
-              {bill.due_date ? (
+              {invalidDue ? <span className="font-semibold text-amber-700 dark:text-amber-300">Fix invalid date</span> : bill.due_date ? (
                 <>
-                  {formatDate(bill.due_date)}
+                  {formatDueDate(bill.due_date)}
                   {(bill.due_date_status || 'confirmed') === 'estimated' && <span className="text-amber-600 dark:text-amber-400" title="Estimated date"> ≈</span>}
                   {(bill.due_date_status || 'confirmed') === 'missing' && <span className="text-gray-400" title="Date not confirmed"> ?</span>}
                 </>
@@ -634,7 +656,7 @@ function BillsContent() {
             <span className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full font-medium ${b.cls}`}>{b.text}</span>
           )}
         </td>
-        <td className="py-2 px-2 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
+        <td className="bill-plan py-2 px-2 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
           {inlineEdit && inlineEdit.id === bill.id && inlineEdit.field === 'planned_payment_date' ? (
             <input
               type="date"
@@ -651,19 +673,19 @@ function BillsContent() {
               title="Click to edit planned payment date"
               className="underline decoration-dotted hover:text-blue-600 dark:hover:text-blue-400 cursor-text"
             >
-              pay {formatDate(bill.planned_payment_date)}
+              {validBillDate(bill.planned_payment_date) ? 'Pay ' + formatDueDate(bill.planned_payment_date) : 'Fix planned date'}
             </button>
           ) : (
             <button
               onClick={() => startInlineEdit(bill, 'planned_payment_date')}
               title="Click to plan an earlier payment date"
-              className="text-gray-300 dark:text-gray-600 hover:text-blue-500 cursor-text"
+              className="text-blue-700 dark:text-blue-300 hover:underline cursor-text"
             >
-              — pay early
+              Set payment date
             </button>
           )}
         </td>
-        <td className="py-2 px-2 text-right whitespace-nowrap">
+        <td className="bill-amount py-2 px-2 text-right whitespace-nowrap">
           {inlineEdit && inlineEdit.id === bill.id && inlineEdit.field === 'amount' ? (
             <input
               type="number"
@@ -702,11 +724,11 @@ function BillsContent() {
             </button>
           )}
         </td>
-        <td className="py-2 pl-2 text-right whitespace-nowrap">
+        <td className="bill-actions py-2 pl-2 text-right whitespace-nowrap">
           <div className="flex items-center justify-end gap-1">
-            {!bill.is_paid && !isKnownUnpaidDone(bill) && !isUnknown && owed(bill) > 0 && (
+            {!bill.is_paid && !isUnknown && owed(bill) > 0 && (
               <button onClick={() => handlePartial(bill)} className="text-gray-400 hover:text-emerald-600 transition-colors p-1" title="Record a partial payment">
-                ⧗
+                <Coins className="w-4 h-4" aria-hidden="true" /><span className="bill-action-label">Partial</span>
               </button>
             )}
             {!bill.is_paid && bill.owner !== 'shared' && (
@@ -723,14 +745,14 @@ function BillsContent() {
                 title="Cycle owner: mine → shared → spouse's"
                 className="text-gray-400 hover:text-cyan-600 transition-colors p-1 text-xs"
               >
-                {bill.owner === 'me' ? '👤' : bill.owner === 'shared' ? '👥' : '💬'}
+                <UserRound className="w-4 h-4" aria-hidden="true" /><span className="bill-action-label">Owner</span>
               </button>
             )}
-            <button onClick={() => handleEdit(bill)} className="text-gray-400 hover:text-amber-500 transition-colors p-1" title="Edit bill">
-              <Edit className="w-3.5 h-3.5" />
+            <button onClick={() => handleEdit(bill)} className="text-gray-400 hover:text-amber-500 transition-colors p-1" aria-label={`Edit bill for ${bill.payee_name || "unknown payee"}`} title="Edit bill">
+              <Edit className="w-3.5 h-3.5" /><span className="bill-action-label">Edit</span>
             </button>
-            <button onClick={() => handleDelete(bill)} className="text-gray-400 hover:text-red-500 transition-colors p-1" title="Delete bill">
-              <Trash2 className="w-3.5 h-3.5" />
+            <button onClick={() => handleDelete(bill)} className="text-gray-400 hover:text-red-500 transition-colors p-1" aria-label={`Delete bill for ${bill.payee_name || "unknown payee"}`} title="Delete bill">
+              <Trash2 className="w-3.5 h-3.5" /><span className="bill-action-label">Delete</span>
             </button>
           </div>
         </td>
@@ -738,19 +760,18 @@ function BillsContent() {
     )
   }
 
-  const tableHead = (withPeriodCol = true) => (
+  const tableHead = () => (
     <thead>
       <tr className="bg-gray-50 dark:bg-gray-800/60 text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
         <th className="py-2 px-3 font-medium">Payee</th>
         <th className="py-2 px-3 font-medium">Due</th>
-        {withPeriodCol && <th className="py-2 px-3 font-medium">Planned</th>}
+        <th className="py-2 px-3 font-medium">Planned</th>
         <th className="py-2 px-3 font-medium text-right">Amount</th>
         <th className="py-2 px-3 w-20" />
       </tr>
     </thead>
   )
 
-  const isKnownUnpaidDone = (_b: Bill) => false // placeholder hook for future rules
 
   const renderSection = (group: { title: string; items: Bill[]; total: number }) => {
     if (group.items.length === 0) return null
@@ -767,7 +788,7 @@ function BillsContent() {
         </button>
         {!collapsed && (
           <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="bill-list">
               <table className="w-full text-left">
                 {tableHead()}
                 <tbody>{group.items.map(renderBillRow)}</tbody>
@@ -869,7 +890,7 @@ function BillsContent() {
         </div>
       )}
       {error && (
-        <div className="rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</div>
+        <div role="alert" className="rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-300">{error}</div>
       )}
 
       {showForm && (
@@ -1045,7 +1066,7 @@ function BillsContent() {
                     Category: Other Bills
                   </p>
                   <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-                    <div className="overflow-x-auto">
+                    <div className="bill-list">
                       <table className="w-full text-left">
                         {tableHead()}
                         <tbody>{unmatched.map(renderBillRow)}</tbody>
@@ -1099,9 +1120,9 @@ function BillsContent() {
                 {pg.items.length === 0 ? (
                   <p className="text-xs text-gray-400 py-3 text-center">No bills land in this window. Fund a future bill by setting an earlier planned payment date.</p>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="bill-list">
                     <table className="w-full text-left">
-                      {tableHead(false)}
+                      {tableHead()}
                       <tbody>{pg.items.map(renderBillRow)}</tbody>
                     </table>
                   </div>
@@ -1116,9 +1137,9 @@ function BillsContent() {
                 <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
                   These bills are waiting on information, so they are intentionally NOT in any pay period and NOT counted in totals.
                 </p>
-                <div className="overflow-x-auto">
+                <div className="bill-list">
                   <table className="w-full text-left">
-                    {tableHead(false)}
+                    {tableHead()}
                     <tbody>{undefinedDateBills.map(renderBillRow)}</tbody>
                   </table>
                 </div>
@@ -1195,7 +1216,7 @@ function BillsContent() {
           date: (bill.is_paid ? bill.paid_date : effectivePayDate(bill)) || '',
           amount: bill.amount_status === 'missing' ? null : owed(bill),
           paid: !!bill.is_paid,
-          planned: !!bill.planned_payment_date && bill.planned_payment_date !== bill.due_date,
+          planned: validBillDate(bill.planned_payment_date) && bill.planned_payment_date !== bill.due_date,
         }))}
         total={visibleBills.filter(bill => billInWindow(bill, calendarPeriod)).reduce((sum, bill) => sum + owed(bill), 0)}
         onClose={() => setCalendarPeriod(null)}

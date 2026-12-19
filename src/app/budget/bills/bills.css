@@ -1,0 +1,77 @@
+.bill-list {
+  container-type: inline-size;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.bill-action-label { display: none; }
+
+/* Use the available table width, including in the sidebar layout. */
+@container (max-width: 760px) {
+  .bill-list :is(table, tbody, tfoot) { display: block; width: 100%; }
+  .bill-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bill-list tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(46%);
+    grid-template-areas: "name amount" "tags tags" "due due" "plan plan" "actions actions";
+    align-items: center;
+    padding: 14px 10px;
+    gap: 6px;
+  }
+  .bill-list tbody td { padding: 0; min-width: 0; white-space: normal; }
+  .bill-list .bill-payee { display: contents; }
+  .bill-payee > div:first-child { grid-area: name; gap: 7px; }
+  .bill-payee .truncate { white-space: normal; overflow-wrap: anywhere; font-weight: 650; }
+  .bill-payee > div:first-child button { width: 28px; height: 28px; }
+  .bill-payee > div:last-child { grid-area: tags; padding: 0; margin: 0 0 4px; }
+  .bill-list .pill { white-space: normal; overflow-wrap: anywhere; }
+  .bill-amount { grid-area: amount; }
+  .bill-amount button, .bill-amount button span:first-child {
+    font-size: 1rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    min-height: 32px;
+    max-width: 100%;
+  }
+  .bill-date { grid-area: due; }
+  .bill-plan { grid-area: plan; }
+  .bill-date, .bill-plan {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 32px;
+  }
+  .bill-date::before, .bill-plan::before {
+    content: "Due";
+    font-size: 12px;
+    font-weight: 500;
+    color: #64748b;
+    width: 56px;
+  }
+  .bill-plan::before { content: "Planned"; }
+  .dark .bill-date::before, .dark .bill-plan::before { color: #94a3b8; }
+  .bill-list input { min-width: 0; max-width: 100%; font-size: 16px; }
+  .bill-actions { grid-area: actions; }
+  .bill-actions > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(49px, 1fr)); gap: 5px; }
+  .bill-actions button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    color: #475569;
+    border-radius: 9px;
+    font-size: 14px;
+    line-height: 16px;
+  }
+  .dark .bill-actions button { color: #cbd5e1; }
+  .bill-actions button[title="Delete bill"] { color: #be123c; }
+  .dark .bill-actions button[title="Delete bill"] { color: #fda4af; }
+  .bill-action-label { display: block; font-size: 11px; font-weight: 600; }
+  .bill-list tfoot tr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .bill-list tfoot td { overflow-wrap: anywhere; }
+  .bill-list tfoot td:empty { display: none; }
+}
