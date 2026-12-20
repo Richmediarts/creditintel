@@ -180,20 +180,21 @@ async function fetchServerReports(): Promise<{ reports: BureauReport[], previous
   return data
 }
 
-async function saveReportToServer(report: BureauReport, replace = false) {
+async function saveReportToServer(report: BureauReport, replace = false, skipScore = false) {
   const payload = { ...report }
   if (payload.fileData && !payload.fileDataGzip) {
     payload.fileData = await gzipBase64(payload.fileData)
     payload.fileDataGzip = true
   }
-  await requestReports('/api/reports', {
+  return requestReports('/api/reports', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ bureau: report.bureau, data: payload, replace }),
+    body: JSON.stringify({ bureau: report.bureau, data: payload, replace, skipScore }),
   })
 }
 
 interface CreditContextType {
+  scoreNotices: Partial<Record<Bureau,string>>
   removed: BureauReport[]
   undoRemoval: (report: BureauReport) => Promise<void>
   previousBalances: PreviousBalances
@@ -219,6 +220,7 @@ function ReportSession({ children }: { children: React.ReactNode }) {
   const [initialized, setInitialized] = React.useState(false)
 
   const [removed, setRemoved] = React.useState<BureauReport[]>([])
+  const [scoreNotices,setScoreNotices] = React.useState<Partial<Record<Bureau,string>>>({})
   const [previousBalances, setPreviousBalances] = React.useState<PreviousBalances>({})
   const [restorable, setRestorable] = React.useState<Bureau[]>([])
   const [readFailed, setReadFailed] = React.useState(false)
@@ -231,6 +233,7 @@ function ReportSession({ children }: { children: React.ReactNode }) {
     if (user) {
       fetchServerReports().then(({ reports, restorable, previousBalances }) => {
         if (cancelled) return
+        setScoreNotices({})
         setPreviousBalances(previousBalances || {})
         setRestorable(restorable || [])
         setReadFailed(false)
@@ -266,7 +269,11 @@ function ReportSession({ children }: { children: React.ReactNode }) {
       )) return
 
       if (user) {
-        await saveReportToServer(data, !!previous)
+        const { fico } = await saveReportToServer(data, !!previous)
+        const message = !fico ? 'No unambiguous dated FICO score found.' :
+          fico.imported ? 'FICO '+fico.score+' saved for '+fico.day+'.' :
+          'Kept existing FICO entry for '+fico.day+'.'
+        setScoreNotices(list => ({ ...list, [data.bureau]: message }))
         if (previous) setPreviousBalances(list => ({ ...list, [data.bureau]: { date: previous.personalInfo.reportDate, balance: previous.summary.totalBalance } }))
         if (previous) setRestorable(list => [...new Set([...list, data.bureau])])
       }
@@ -300,6 +307,7 @@ function ReportSession({ children }: { children: React.ReactNode }) {
         const current = state.reports.find(r => r.bureau === bureau)
         if (current) setRemoved(list => [...list.filter(r => r.bureau !== bureau), current])
         dispatch({ type: 'REMOVE_REPORT', payload: bureau })
+        setScoreNotices(list => ({ ...list, [bureau]: undefined }))
         setPreviousBalances(list => ({ ...list, [bureau]: undefined }))
         setRestorable(list => list.filter(b => b !== bureau))
       } catch {
@@ -310,7 +318,7 @@ function ReportSession({ children }: { children: React.ReactNode }) {
   }
   async function undoRemoval(report: BureauReport) {
     try {
-      if (user) await saveReportToServer(report)
+      if (user) await saveReportToServer(report, false, true)
       dispatch({ type: 'ADD_REPORT', payload: report })
       setRemoved(list => list.filter(r => r.bureau !== report.bureau))
     } catch {
@@ -322,7 +330,7 @@ function ReportSession({ children }: { children: React.ReactNode }) {
   const clearAll = () => removeReports(state.reports.map(r => r.bureau))
 
   return (
-    <CreditContext.Provider value={{ state, initialized: user ? initialized : !authLoading, uploadFile, removeReport, clearAll, previousBalances, restorable, restoreReport, removed, undoRemoval }}>
+    <CreditContext.Provider value={{ state, initialized: user ? initialized : !authLoading, uploadFile, removeReport, clearAll, scoreNotices, previousBalances, restorable, restoreReport, removed, undoRemoval }}>
       {readFailed && <div role="alert" className="p-3 text-center">Unable to load saved reports. <button className="underline" onClick={() => setRetry(n => n + 1)}>Retry</button></div>}
       {children}
     </CreditContext.Provider>

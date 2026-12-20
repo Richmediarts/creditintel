@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import Link from 'next/link'
 import { FileText, Upload, AlertTriangle, CheckCircle, Trash2, RotateCcw } from 'lucide-react'
 import { useCredit } from '@/lib/store/creditStore'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,7 @@ const bureauConfig: Record<Bureau, { color: string; bg: string; border: string; 
 }
 
 export function UploadZone() {
-  const { state, uploadFile, removeReport, clearAll, restorable, restoreReport, removed, undoRemoval } = useCredit()
+  const { state, scoreNotices, uploadFile, removeReport, clearAll, restorable, restoreReport, removed, undoRemoval } = useCredit()
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = React.useState(false)
 
@@ -65,6 +66,14 @@ export function UploadZone() {
         <input ref={fileInputRef} type="file" accept=".pdf,.txt" multiple className="hidden" onChange={handleFileSelect} />
       </div>
 
+      <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+        Dated FICO scores are saved automatically when clearly identified. Existing entries are kept.
+        {' '}<Link className="text-blue-700 underline dark:text-blue-300" href="/fico-scores">View score history</Link>
+      </p>
+      <div role="status" className="mt-2 space-y-1 text-sm [overflow-wrap:anywhere]">
+        {state.reports.map(({bureau}) => scoreNotices[bureau] &&
+          <p key={bureau}><strong>{bureau}</strong> · {scoreNotices[bureau]}</p>)}
+      </div>
       {removed.map(r => <Button key={r.bureau} variant="ghost" onClick={() => undoRemoval(r)}>Undo removal of {r.bureau}</Button>)}
       {restorable.map(b => <Button key={b} variant="ghost" onClick={() => restoreReport(b)}>Restore previous {b} report</Button>)}
       {state.loading && (
@@ -99,7 +108,7 @@ export function UploadZone() {
                   <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
                     {report.bureau}
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 [overflow-wrap:anywhere]">
                     {report.filename || 'Report'} &middot; {report.summary.totalAccounts} accounts
                   </p>
                 </div>

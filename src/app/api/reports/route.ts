@@ -1,3 +1,5 @@
+import { reportFico } from '@/lib/parsers/reportFico'
+import { importObservation } from '@/lib/score-history'
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
 import { getDb } from '@/lib/db'
@@ -49,17 +51,29 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { bureau, data, replace } = await request.json()
+    const { bureau, data, replace, skipScore } = await request.json()
     if (!['Experian', 'Equifax', 'TransUnion'].includes(bureau) || data?.bureau !== bureau || !Array.isArray(data.accounts) || !data.accounts.length || !data.summary) {
       return NextResponse.json({ error: 'Bureau and data required' }, { status: 400 })
     }
 
     const db = getDb()
-    const result = await db.prepare(`
+    const saveReport = `
       INSERT INTO reports (user_id, bureau, data, updated_at)
       VALUES (?, ?, ?, NOW())
       ON CONFLICT(user_id, bureau) DO UPDATE SET previous_data = reports.data, data = excluded.data, updated_at = NOW() WHERE ? = TRUE
-    `).run(auth.userId, bureau, JSON.stringify(data), replace === true)
+    `
+    const args = [auth.userId, bureau, JSON.stringify(data), replace === true]
+    const point = skipScore ? null : reportFico(data)
+    if (point) {
+      const row = await db.prepare(`
+        WITH saved AS (${saveReport} RETURNING user_id, bureau),
+        imported AS (${importObservation} RETURNING bureau)
+        SELECT EXISTS(SELECT FROM saved) AS saved, EXISTS(SELECT FROM imported) AS imported
+      `).get(...args,point.score,point.day)
+      if (!row?.saved) return NextResponse.json({ error: 'Report exists. Reload and confirm replacement.' }, { status: 409 })
+      return NextResponse.json({ success:true, fico:{ ...point, imported:row.imported } })
+    }
+    const result = await db.prepare(saveReport).run(...args)
     if (!result.changes) return NextResponse.json({ error: 'Report exists. Reload and confirm replacement.' }, { status: 409 })
 
     return NextResponse.json({ success: true })

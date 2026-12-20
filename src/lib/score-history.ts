@@ -17,10 +17,10 @@ export function observations(history: Record<string, number>, day: string | null
 
 // Merge under the row lock so concurrent saves for different days cannot lose points.
 // Retain the previous current value on the first edit of a legacy row.
-export const saveObservation = `
+const writeObservation = (source: string) => `
   INSERT INTO fico_scores AS f (user_id,bureau,score,date_updated,history)
   SELECT uid,b,s,d,CASE WHEN s IS NULL THEN '{}'::jsonb ELSE jsonb_build_object(to_char(d,'YYYY-MM-DD'),s) END
-  FROM (SELECT ?::integer uid, ?::text b, ?::integer s, ?::date d) input
+  FROM (${source}) input
   WHERE true
   ON CONFLICT(user_id,bureau) DO UPDATE SET
     history = f.history ||
@@ -33,4 +33,15 @@ export const saveObservation = `
     date_updated = CASE WHEN excluded.score IS NULL OR excluded.date_updated::date >= COALESCE(
       CASE WHEN f.score IS NULL THEN (SELECT max(k)::date FROM jsonb_object_keys(f.history) AS dates(k))
            ELSE f.date_updated::date END, '-infinity'::date) THEN excluded.date_updated ELSE f.date_updated END
+`
+
+export const saveObservation = writeObservation('SELECT ?::integer uid, ?::text b, ?::integer s, ?::date d')
+
+// Only a successful report insert or confirmed replacement produces a source row.
+// Never overwrite a manual correction or an earlier import on the same day.
+export const importObservation = writeObservation(
+  'SELECT user_id uid, bureau b, ?::integer s, ?::date d FROM saved'
+) + `
+  WHERE NOT jsonb_exists(f.history,to_char(excluded.date_updated,'YYYY-MM-DD'))
+    AND (f.score IS NULL OR f.date_updated::date IS DISTINCT FROM excluded.date_updated::date)
 `
