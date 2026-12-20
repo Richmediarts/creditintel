@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
+import { managementUrl, mobileDevice } from '@/lib/utils/card-management'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -56,6 +57,28 @@ function normalizeUrl(url: string): string {
   const trimmed = url.trim()
   if (!trimmed) return ''
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+}
+
+const subscribeDevice = () => () => {}
+
+function ManageOnline({ website, name }: { website: string, name: string }) {
+  const mobile = React.useSyncExternalStore(subscribeDevice, () => mobileDevice(navigator), () => false)
+  const web = normalizeUrl(website)
+  const href = managementUrl(web, mobile)
+  // A direct tap on a normal anchor lets the OS resolve verified app links.
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-4 text-sm text-blue-600 dark:text-blue-400">
+      <a href={href} target={mobile ? '_self' : '_blank'} rel="noopener noreferrer"
+        aria-label={'Manage online · ' + name}
+        className="inline-flex min-h-11 items-center gap-1 hover:underline">
+        Manage online <ExternalLink className="w-3 h-3" />
+      </a>
+      {href !== web && (
+        <a href={web} target="_blank" rel="noopener noreferrer" aria-label={'Website · ' + name}
+          className="inline-flex min-h-11 items-center underline">Website</a>
+      )}
+    </span>
+  )
 }
 
 const formatTxDate = (v: string): string => {
@@ -905,13 +928,9 @@ export default function CreditCardsPage() {
                                     <button onClick={() => setUrlEditingId(null)} className="text-xs text-gray-500 hover:underline">Cancel</button>
                                   </div>
                                 ) : (
-                                  <span className="text-xs text-gray-400 truncate">
-                                    {card.website ? (
-                                      <a href={normalizeUrl(card.website)} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1">
-                                        Manage online <ExternalLink className="w-3 h-3" />
-                                      </a>
-                                    ) : 'No website linked'}
-                                  </span>
+                                  card.website?.trim()
+                                    ? <ManageOnline website={card.website} name={card.name} />
+                                    : <span className="text-xs text-gray-400">No website linked</span>
                                 )}
 
                                 <div className="flex items-center gap-1 ml-auto shrink-0">
