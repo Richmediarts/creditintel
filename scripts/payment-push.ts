@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { sql } from '@vercel/postgres'
 import { sendNotification } from 'web-push'
 import { decorateCardDates, todayEastern, type CardDateFields } from '../src/lib/utils/card-due-dates'
-import { paymentAlert, validDevice } from '../src/lib/card-push'
+import { paymentAlert, validDevice, type PushBill } from '../src/lib/card-push'
 import type { ReminderCard } from '../src/lib/utils/card-reminders'
 
 async function main(){
@@ -17,7 +17,7 @@ async function main(){
   let sent=0, failed=0
   for(const {user_id:id} of users.rows){
     const cards=await sql`
-      SELECT c.id,c.is_active,c.current_balance,c.due_date,c.manual_due_source,c.manual_due_updated_at,
+      SELECT c.id,c.name,c.owner,c.last_four,c.is_active,c.current_balance,c.due_date,c.manual_due_source,c.manual_due_updated_at,
         c.plaid_account_id,c.plaid_item_id,c.lender_due_date,c.lender_due_checked_at,c.lender_due_status,
         c.last_manual_payment_date,c.last_manual_paid_due_date,c.due_day,
         b.due_date AS household_due_date,b.paid_date AS household_paid_date
@@ -26,7 +26,13 @@ async function main(){
         WHERE user_id=c.user_id AND credit_card_id=c.id AND is_recurring=1 ORDER BY id LIMIT 1
       ) b ON TRUE WHERE c.user_id=${id}
     `
-    const alert=paymentAlert(cards.rows.map(row=>decorateCardDates(row as CardDateFields & ReminderCard)),today)
+    const bills=await sql`
+      SELECT b.id,b.credit_card_id,b.owner,b.is_recurring,b.amount,b.paid_amount,b.amount_status,
+        b.due_date_status,to_char(b.due_date,'YYYY-MM-DD') AS due_date,COALESCE(b.payee_name,p.name) AS payee_name
+      FROM budget_bills b LEFT JOIN budget_payees p ON p.id=b.payee_id AND p.user_id=b.user_id
+      WHERE b.user_id=${id} AND b.is_paid=0 AND b.due_date BETWEEN ${today}::date AND ${today}::date+7
+    `
+    const alert=paymentAlert(cards.rows.map(row=>decorateCardDates(row as CardDateFields & ReminderCard)),today,bills.rows as PushBill[])
     if(!alert) continue
     const devices=await sql`SELECT endpoint, keys_json FROM card_push_devices WHERE user_id=${id} AND last_sent_day IS DISTINCT FROM ${today}`
     for(const {endpoint,keys_json} of devices.rows){

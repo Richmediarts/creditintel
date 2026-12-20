@@ -13,6 +13,7 @@ import {
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { StatusPill, OwnerPill } from '@/components/ui/status'
+import { CardPush } from '@/components/budget/CardPush'
 import { useAuth } from '@/lib/auth-context'
 import { BillCalendarPopup } from '@/components/budget/BillCalendarPopup'
 import { filterBills, EMPTY_BILL_FILTERS, type BillFilters } from '@/lib/utils/bill-filters'
@@ -845,6 +846,8 @@ function BillsContent() {
         </div>
       </div>
 
+      {!user?.isExample && <CardPush />}
+      <Link href="/budget/credit-cards" className="inline-flex min-h-11 items-center text-sm font-medium text-blue-700 underline dark:text-blue-300">Review credit card due dates</Link>
       <Card>
         <CardContent className="p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">

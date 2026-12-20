@@ -133,10 +133,10 @@ export function CardPush() {
       </button>}
       </div>
     </div>
-    <p className="mt-2">Get one morning alert for cards due in 7 days, 3 days, tomorrow or today, even when the app is closed.</p>
+    <p className="mt-2">Get one morning alert for bills and credit cards due in 7 days, 3 days, tomorrow or today, even when the app is closed.</p>
     <p role="status" className="mt-2 font-medium">
       {message || ({
-        checking:'Checking this device…',on:'On for this device · Starts at 9 a.m. Eastern. No card names or amounts are shown.',
+        checking:'Checking this device…',on:'On for this device · Starts at 9 a.m. Eastern. No names or amounts are shown.',
         off:'Off on this device. Enable separately on each phone or computer.',
         unsupported:'On iPhone or iPad, use Safari → Share → Add to Home Screen, then open the Home Screen app. Otherwise use a browser with Web Push.',
         blocked:'Notifications are blocked. Allow them in your browser or device settings and reload.',
