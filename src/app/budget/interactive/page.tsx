@@ -679,7 +679,7 @@ export default function InteractiveBudgetPage() {
                               <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
                                 Category: {g.title}
                               </p>
-                              <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-x-auto">
+                              <div className="rounded-lg border border-gray-200 dark:border-gray-700 data-panel data-panel-standard">
                                 <table className="w-full text-xs">
                                   <thead>
                                     <tr className="bg-blue-600 text-white">
@@ -692,34 +692,34 @@ export default function InteractiveBudgetPage() {
                                   <tbody>
                                     {g.items.map(r => (
                                       <tr key={r.item.id} className="border-b border-gray-50 dark:border-gray-800 group">
-                                        <td className="py-1 px-2">
+                                        <td data-label="Payee" className="py-1 px-2">
                                           <input
                                             type="text"
-                                            value={r.item.label}
+                                            value={r.item.label} aria-label="Payee"
                                             onChange={e => updateItem('needs', r.item.id, 'label', e.target.value)}
                                             className="w-full bg-transparent border-none text-xs text-gray-900 dark:text-white focus:outline-none p-0 truncate"
                                           />
                                         </td>
-                                        <td className="py-1 px-2 text-right text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                        <td data-label="Due Date" className="py-1 px-2 text-right text-gray-500 dark:text-gray-400 whitespace-nowrap">
                                           {r.due ? formatBillDate(r.due) : '—'}
                                         </td>
-                                        <td className="py-1 px-2">
+                                        <td data-label="Amount" className="py-1 px-2">
                                           <div className="flex items-center justify-end gap-0.5">
                                             <span className="text-gray-300 text-xs">$</span>
                                             <input
                                               type="number"
                                               step="0.01"
-                                              value={r.item.amount}
+                                              value={r.item.amount} aria-label={`Amount for ${r.item.label}`}
                                               onChange={e => updateItem('needs', r.item.id, 'amount', e.target.value)}
                                               onFocus={e => e.target.select()}
                                               className="w-20 bg-transparent border-none border-b border-transparent focus:border-blue-500 text-xs text-right tabular-nums text-gray-900 dark:text-white focus:outline-none p-0"
                                             />
                                           </div>
                                         </td>
-                                        <td className="py-1 pr-1">
+                                        <td data-label="Actions" className="py-1 pr-1">
                                           <button
                                             onClick={() => deleteItem('needs', r.item.id)}
-                                            className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                                            className="text-gray-300 hover:text-red-500 opacity-100 md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                                             title="Remove"
                                           >
                                             <Trash2 className="w-3 h-3" />
@@ -749,7 +749,7 @@ export default function InteractiveBudgetPage() {
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
                             Other Needs
                           </p>
-                          <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-x-auto">
+                          <div className="rounded-lg border border-gray-200 dark:border-gray-700 data-panel data-panel-standard">
                             <table className="w-full text-xs">
                               <thead>
                                 <tr className="bg-blue-600 text-white">
@@ -762,34 +762,34 @@ export default function InteractiveBudgetPage() {
                               <tbody>
                                 {needSections.other.map(r => (
                                   <tr key={r.item.id} className="border-b border-gray-50 dark:border-gray-800 group">
-                                    <td className="py-1 px-2">
+                                    <td data-label="Payee" className="py-1 px-2">
                                       <input
                                         type="text"
-                                        value={r.item.label}
+                                        value={r.item.label} aria-label="Payee"
                                         onChange={e => updateItem('needs', r.item.id, 'label', e.target.value)}
                                         className="w-full bg-transparent border-none text-xs text-gray-900 dark:text-white focus:outline-none p-0 truncate"
                                       />
                                     </td>
-                                    <td className="py-1 px-2 text-right text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                    <td data-label="Due Date" className="py-1 px-2 text-right text-gray-500 dark:text-gray-400 whitespace-nowrap">
                                       {r.due ? formatBillDate(r.due) : '—'}
                                     </td>
-                                    <td className="py-1 px-2">
+                                    <td data-label="Amount" className="py-1 px-2">
                                       <div className="flex items-center justify-end gap-0.5">
                                         <span className="text-gray-300 text-xs">$</span>
                                         <input
                                           type="number"
                                           step="0.01"
-                                          value={r.item.amount}
+                                          value={r.item.amount} aria-label={`Amount for ${r.item.label}`}
                                           onChange={e => updateItem('needs', r.item.id, 'amount', e.target.value)}
                                           onFocus={e => e.target.select()}
                                           className="w-20 bg-transparent border-none border-b border-transparent focus:border-blue-500 text-xs text-right tabular-nums text-gray-900 dark:text-white focus:outline-none p-0"
                                         />
                                       </div>
                                     </td>
-                                    <td className="py-1 pr-1">
+                                    <td data-label="Actions" className="py-1 pr-1">
                                       <button
                                         onClick={() => deleteItem('needs', r.item.id)}
-                                        className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        className="text-gray-300 hover:text-red-500 opacity-100 md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                                         title="Remove"
                                       >
                                         <Trash2 className="w-3 h-3" />
@@ -842,7 +842,7 @@ export default function InteractiveBudgetPage() {
                         />
                         <button
                           onClick={() => deleteItem(status.key, item.id)}
-                          className="p-0.5 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="p-0.5 text-gray-300 hover:text-red-500 opacity-100 md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
                           title="Remove"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

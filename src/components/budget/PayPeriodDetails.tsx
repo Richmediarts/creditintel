@@ -361,7 +361,16 @@ export default function PayPeriodDetails() {
               </Button>
             </div>
           </div>
-          <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+          <label className="block text-sm font-medium lg:hidden">
+            Pay period
+            <select aria-label="Pay period" className="mt-2 block w-full min-w-0 rounded-lg border border-gray-300 bg-white p-3 text-base dark:border-gray-600 dark:bg-gray-900"
+              value={current.period.index} onChange={event => setActiveIdx(Number(event.target.value))}>
+              {dashboard.periods.map(p => <option key={p.period.index} value={p.period.index}>
+                {p.period.label} · {fmtShort(p.availableToSpend)} left{p.period.index === dashboard.currentPeriodIndex ? ' (current)' : ''}
+              </option>)}
+            </select>
+          </label>
+          <div className="hidden lg:flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
             {dashboard.periods.map((p) => {
               const isCurrent = p.period.index === dashboard.currentPeriodIndex
               const isActive = p.period.index === activeIdx

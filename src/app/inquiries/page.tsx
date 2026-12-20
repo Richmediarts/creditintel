@@ -136,7 +136,7 @@ export default function InquiriesPage() {
               {unmatchedOnly ? 'Unmatched Hard Inquiries' : 'All Inquiries'}
               <Badge className="ml-2">{visibleInquiries.length} total</Badge>
             </CardTitle>
-            <div className="overflow-x-auto">
+            <div className="data-panel data-panel-standard">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-700">
@@ -150,15 +150,15 @@ export default function InquiriesPage() {
                 <tbody>
                   {visibleInquiries.map((inq, i) => (
                     <tr key={i} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                      <td className="py-2 px-2 font-medium text-gray-900 dark:text-white">{inq.creditorName}</td>
-                      <td className="py-2 px-2">
+                      <td data-label="Creditor" className="py-2 px-2 font-medium text-gray-900 dark:text-white">{inq.creditorName}</td>
+                      <td data-label="Bureau" className="py-2 px-2">
                         <Badge>{inq.bureau}</Badge>
                       </td>
-                      <td className="py-2 px-2 text-gray-700 dark:text-gray-300">{inq.date}</td>
-                      <td className="py-2 px-2">
+                      <td data-label="Date" className="py-2 px-2 text-gray-700 dark:text-gray-300">{inq.date}</td>
+                      <td data-label="Type" className="py-2 px-2">
                         <Badge variant={inq.type === 'Hard' ? 'warning' : 'default'}>{inq.type}</Badge>
                       </td>
-                      <td className="py-2 px-2 text-right">
+                      <td data-label="Action" className="py-2 px-2 text-right">
                         {inq.type === 'Hard' && !tiedToOpen(inq.creditorName) ? (
                           isPrinted(inq.creditorName, inq.bureau) ? (
                             <PrintedBadge />

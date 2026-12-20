@@ -89,7 +89,7 @@ export function DashboardPage() {
               {mergedAccounts.filter(ma => ma.reportedOn.length > 1).length === 0 ? (
                 <p className="text-sm text-gray-500 dark:text-gray-400">Upload multiple bureau reports to see comparisons</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="data-panel data-panel-standard">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-200 dark:border-gray-700">
@@ -108,23 +108,23 @@ export function DashboardPage() {
                         }
                         return (
                           <tr key={ma.id} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                            <td className="py-2 px-2 font-medium text-gray-900 dark:text-white">{ma.creditorName}</td>
-                            <td className="text-center py-2 px-2 text-gray-700 dark:text-gray-300">
+                            <td data-label="Creditor" className="py-2 px-2 font-medium text-gray-900 dark:text-white">{ma.creditorName}</td>
+                            <td data-label="Experian" className="text-center py-2 px-2 text-gray-700 dark:text-gray-300">
                               <span className={ma.accounts.Experian?.isDerogatory ? 'text-red-500 font-medium' : ''}>
                                 {getBalance('Experian')}
                               </span>
                             </td>
-                            <td className="text-center py-2 px-2 text-gray-700 dark:text-gray-300">
+                            <td data-label="Equifax" className="text-center py-2 px-2 text-gray-700 dark:text-gray-300">
                               <span className={ma.accounts.Equifax?.isDerogatory ? 'text-red-500 font-medium' : ''}>
                                 {getBalance('Equifax')}
                               </span>
                             </td>
-                            <td className="text-center py-2 px-2 text-gray-700 dark:text-gray-300">
+                            <td data-label="TransUnion" className="text-center py-2 px-2 text-gray-700 dark:text-gray-300">
                               <span className={ma.accounts.TransUnion?.isDerogatory ? 'text-red-500 font-medium' : ''}>
                                 {getBalance('TransUnion')}
                               </span>
                             </td>
-                            <td className="text-right py-2 px-2">
+                            <td data-label="Status" className="text-right py-2 px-2">
                               <Badge variant={ma.bestStatus === 'Open' ? 'success' : ma.bestStatus === 'Closed' ? 'default' : 'danger'}>
                                 {ma.bestStatus || '-'}
                               </Badge>
@@ -184,7 +184,7 @@ export function DashboardPage() {
               <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Dispute Center</h3>
               <Badge variant="danger">{creditData.disputeItems.length} items</Badge>
             </div>
-            <div className="overflow-x-auto">
+            <div className="data-panel data-panel-standard">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-700">
@@ -197,25 +197,25 @@ export function DashboardPage() {
                 <tbody>
                   {creditData.disputeItems.slice(0, 8).map((item, i) => (
                     <tr key={i} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                      <td className="py-2 px-2 font-medium text-gray-900 dark:text-white">
+                      <td data-label="Creditor" className="py-2 px-2 font-medium text-gray-900 dark:text-white">
                         <span className="inline-flex items-center gap-1.5">
                           {item.creditorName}
                           {isPrinted(item.creditorName, item.bureau) && <PrintedBadge />}
                         </span>
                       </td>
-                      <td className="py-2 px-2">
+                      <td data-label="Bureau" className="py-2 px-2">
                         <Badge variant={item.bureau === 'Experian' ? 'info' : item.bureau === 'Equifax' ? 'success' : 'default'}>
                           {item.bureau}
                         </Badge>
                       </td>
-                      <td className="py-2 px-2">
+                      <td data-label="Inaccuracies" className="py-2 px-2">
                         <div className="flex gap-1 flex-wrap">
                           {item.inaccuracies.map((inacc, j) => (
                             <Badge key={j} variant="warning" className="text-[10px]">{inacc.replace('_', ' ')}</Badge>
                           ))}
                         </div>
                       </td>
-                      <td className="text-right py-2 px-2 text-green-600 font-medium">+{item.estimatedScoreGain} pts</td>
+                      <td data-label="Estimated gain" className="text-right py-2 px-2 text-green-600 font-medium">+{item.estimatedScoreGain} pts</td>
                     </tr>
                   ))}
                 </tbody>

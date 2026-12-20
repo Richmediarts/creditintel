@@ -254,7 +254,7 @@ export default function GoalsPage() {
               Avalanche (highest rate first)
             </label>
           </div>
-          <div className="overflow-x-auto">
+          <div className="data-panel data-panel-wide">
             <table className="w-full text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400">
@@ -271,14 +271,14 @@ export default function GoalsPage() {
               <tbody>
                 {projectionRows.map((r, i) => (
                   <tr key={i} className="border-b border-gray-100 dark:border-gray-800">
-                    <td className="py-2 px-2 font-medium text-gray-900 dark:text-white">{r.month}</td>
-                    <td className="py-2 px-2 text-right text-gray-700 dark:text-gray-300">{fmt(r.startNW)}</td>
-                    <td className="py-2 px-2 text-right text-emerald-600 dark:text-emerald-400">{fmt(r.income)}</td>
-                    <td className="py-2 px-2 text-right text-red-500">{fmt(r.expenses)}</td>
-                    <td className="py-2 px-2 text-right text-yellow-600 dark:text-yellow-400">{fmt(r.debtPmt)}</td>
-                    <td className="py-2 px-2 text-right text-blue-600 dark:text-blue-400">{fmt(r.savings)}</td>
-                    <td className={`py-2 px-2 text-right font-bold ${r.endNW >= r.startNW ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>{fmt(r.endNW)}</td>
-                    <td className="py-2 px-2 text-right">
+                    <td data-label="Month" className="py-2 px-2 font-medium text-gray-900 dark:text-white">{r.month}</td>
+                    <td data-label="Starting net worth" className="py-2 px-2 text-right text-gray-700 dark:text-gray-300">{fmt(r.startNW)}</td>
+                    <td data-label="Income" className="py-2 px-2 text-right text-emerald-600 dark:text-emerald-400">{fmt(r.income)}</td>
+                    <td data-label="Expenses" className="py-2 px-2 text-right text-red-500">{fmt(r.expenses)}</td>
+                    <td data-label="Debt payment" className="py-2 px-2 text-right text-yellow-600 dark:text-yellow-400">{fmt(r.debtPmt)}</td>
+                    <td data-label="Savings" className="py-2 px-2 text-right text-blue-600 dark:text-blue-400">{fmt(r.savings)}</td>
+                    <td data-label="Ending net worth" className={`py-2 px-2 text-right font-bold ${r.endNW >= r.startNW ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>{fmt(r.endNW)}</td>
+                    <td data-label="Status" className="py-2 px-2 text-right">
                       {r.status === 'Deficit' && <span className="text-red-500 text-xs">Deficit</span>}
                       {r.status === 'Up' && <span className="text-green-500">↑</span>}
                       {r.status === 'Down' && <span className="text-red-500">↓</span>}
@@ -299,7 +299,7 @@ export default function GoalsPage() {
           {allDebts.length === 0 ? (
             <p className="text-sm text-gray-400">No debt accounts found.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="data-panel data-panel-wide">
               <table className="w-full text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400">
@@ -319,22 +319,23 @@ export default function GoalsPage() {
                     const payoffMonths = estimate.payoffMonths ?? -1
                     return (
                       <tr key={d.id} className="border-b border-gray-100 dark:border-gray-800">
-                        <td className="py-2 px-2 font-medium text-gray-900 dark:text-white">{d.name}</td>
-                        <td className="py-2 px-2">
+                        <td data-label="Debt" className="py-2 px-2 font-medium text-gray-900 dark:text-white">{d.name}</td>
+                        <td data-label="Type" className="py-2 px-2">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${d.type === 'Loan' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}`}>{d.type}</span>
                         </td>
-                        <td className="py-2 px-2 text-right text-red-600 dark:text-red-400 font-medium">{fmtDec(d.balance)}</td>
-                        <td className="py-2 px-2 text-right text-gray-700 dark:text-gray-300">{d.unknownRate ? 'Unknown' : `${d.rate}%`}</td>
-                        <td className="py-2 px-2 text-right">
+                        <td data-label="Balance" className="py-2 px-2 text-right text-red-600 dark:text-red-400 font-medium">{fmtDec(d.balance)}</td>
+                        <td data-label="Rate" className="py-2 px-2 text-right text-gray-700 dark:text-gray-300">{d.unknownRate ? 'Unknown' : `${d.rate}%`}</td>
+                        <td data-label="Monthly payment" className="py-2 px-2 text-right">
                           <input
                             type="number" min="0" step="50"
+                            aria-label={`Monthly payment for ${d.name}`}
                             value={d.minPmt}
                             onChange={(e) => updateDebtPayment(d.id, parseFloat(e.target.value) || 0)}
                             className="w-20 sm:w-24 rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-2 py-1 text-xs text-right text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                           />
                         </td>
-                        <td className="py-2 px-2 text-right text-gray-700 dark:text-gray-300">{monthlyInterest == null ? 'Unknown' : fmt(monthlyInterest)}</td>
-                        <td className="py-2 px-2 text-right text-gray-700 dark:text-gray-300">
+                        <td data-label="Monthly interest" className="py-2 px-2 text-right text-gray-700 dark:text-gray-300">{monthlyInterest == null ? 'Unknown' : fmt(monthlyInterest)}</td>
+                        <td data-label="Months to payoff" className="py-2 px-2 text-right text-gray-700 dark:text-gray-300">
                           {payoffMonths === 0 ? <span className="text-green-500">Paid ✓</span> : payoffMonths > 0 ? `${payoffMonths}mo${payoffMonths > 6 ? ' ⚠' : ' ✓'}` : '—'}
                         </td>
                       </tr>
@@ -451,7 +452,7 @@ export default function GoalsPage() {
 
           {/* Per-card table */}
           {utilRows.length > 0 && (
-            <div className="overflow-x-auto">
+            <div className="data-panel data-panel-wide">
               <table className="w-full text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400">
@@ -467,13 +468,13 @@ export default function GoalsPage() {
                 <tbody>
                   {utilRows.map((r, i) => (
                     <tr key={i} className="border-b border-gray-100 dark:border-gray-800">
-                      <td className="py-2 px-2 font-medium text-gray-900 dark:text-white">{r.name}</td>
-                      <td className="py-2 px-2 text-right">{fmt(r.balance)}</td>
-                      <td className="py-2 px-2 text-right">{fmt(r.limit)}</td>
-                      <td className={`py-2 px-2 text-right font-medium ${r.util > 50 ? 'text-red-500' : r.util > 30 ? 'text-yellow-500' : 'text-green-500'}`}>{r.util.toFixed(1)}%</td>
-                      <td className="py-2 px-2 text-right text-green-600 dark:text-green-400">{fmt(r.pmt)}</td>
-                      <td className="py-2 px-2 text-right">{fmt(r.newBal)}</td>
-                      <td className={`py-2 px-2 text-right font-medium ${r.newUtil > 50 ? 'text-red-500' : r.newUtil > 30 ? 'text-yellow-500' : 'text-green-500'}`}>{r.newUtil.toFixed(1)}%</td>
+                      <td data-label="Card" className="py-2 px-2 font-medium text-gray-900 dark:text-white">{r.name}</td>
+                      <td data-label="Balance" className="py-2 px-2 text-right">{fmt(r.balance)}</td>
+                      <td data-label="Limit" className="py-2 px-2 text-right">{fmt(r.limit)}</td>
+                      <td data-label="Utilization" className={`py-2 px-2 text-right font-medium ${r.util > 50 ? 'text-red-500' : r.util > 30 ? 'text-yellow-500' : 'text-green-500'}`}>{r.util.toFixed(1)}%</td>
+                      <td data-label="Extra payment" className="py-2 px-2 text-right text-green-600 dark:text-green-400">{fmt(r.pmt)}</td>
+                      <td data-label="New Balance" className="py-2 px-2 text-right">{fmt(r.newBal)}</td>
+                      <td data-label="New utilization" className={`py-2 px-2 text-right font-medium ${r.newUtil > 50 ? 'text-red-500' : r.newUtil > 30 ? 'text-yellow-500' : 'text-green-500'}`}>{r.newUtil.toFixed(1)}%</td>
                     </tr>
                   ))}
                 </tbody>

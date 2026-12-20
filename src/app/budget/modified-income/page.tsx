@@ -279,7 +279,7 @@ export default function ModifiedIncomePage() {
             <Badge variant="info">{incomes.length} Entries</Badge>
           </div>
           {incomes.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="data-panel data-panel-standard">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-gray-400 border-b border-gray-200 dark:border-gray-700">
@@ -293,13 +293,13 @@ export default function ModifiedIncomePage() {
                 <tbody>
                   {incomes.map((inc) => (
                     <tr key={inc.id} className="border-b border-gray-100 dark:border-gray-800">
-                      <td className="py-2 pr-3 text-gray-900 dark:text-white">{inc.entry_date}</td>
-                      <td className="py-2 pr-3 text-right font-semibold text-green-600">{fmt(inc.amount)}</td>
-                      <td className="py-2 pr-3">
+                      <td data-label="Date" className="py-2 pr-3 text-gray-900 dark:text-white">{inc.entry_date}</td>
+                      <td data-label="Amount" className="py-2 pr-3 text-right font-semibold text-green-600">{fmt(inc.amount)}</td>
+                      <td data-label="Period" className="py-2 pr-3">
                         <Badge variant="default">{inc.period_type}</Badge>
                       </td>
-                      <td className="py-2 pr-3 text-gray-600 dark:text-gray-300 text-xs">{inc.notes || '—'}</td>
-                      <td className="py-2 text-right">
+                      <td data-label="Notes" className="py-2 pr-3 text-gray-600 dark:text-gray-300 text-xs">{inc.notes || '—'}</td>
+                      <td data-label="Actions" className="py-2 text-right">
                         <button
                           onClick={() => handleDelete(inc.id)}
                           className="inline-flex items-center gap-1 text-red-500 text-xs font-medium"
@@ -329,7 +329,7 @@ export default function ModifiedIncomePage() {
               <CardTitle className="text-sm">Upcoming Bills</CardTitle>
               <Badge variant="warning">{stats.bills_before_next_pay.length} Bills</Badge>
             </div>
-            <div className="overflow-x-auto">
+            <div className="data-panel data-panel-compact">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-gray-400 border-b border-gray-200 dark:border-gray-700">
@@ -341,9 +341,9 @@ export default function ModifiedIncomePage() {
                 <tbody>
                   {stats.bills_before_next_pay.map((bill) => (
                     <tr key={bill.id} className="border-b border-gray-100 dark:border-gray-800">
-                      <td className="py-2 pr-3 text-gray-900 dark:text-white">{bill.payee_name || 'Unknown'}</td>
-                      <td className="py-2 pr-3 text-gray-600 dark:text-gray-300">{bill.due_date}</td>
-                      <td className="py-2 text-right font-semibold text-red-500">{fmt(bill.amount)}</td>
+                      <td data-label="Payee" className="py-2 pr-3 text-gray-900 dark:text-white">{bill.payee_name || 'Unknown'}</td>
+                      <td data-label="Due Date" className="py-2 pr-3 text-gray-600 dark:text-gray-300">{bill.due_date}</td>
+                      <td data-label="Amount" className="py-2 text-right font-semibold text-red-500">{fmt(bill.amount)}</td>
                     </tr>
                   ))}
                 </tbody>

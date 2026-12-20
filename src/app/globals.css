@@ -229,7 +229,7 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 
 
 /* Shared responsive foundation for credit, budget, admin, and detail pages.
-   Tables keep their own scroll containers; page content stays in the viewport. */
+   Narrow dashboard tables reflow inside their panels. */
 .wealth-page,
 .wealth-page .wealth-card,
 .wealth-page .grid > *,

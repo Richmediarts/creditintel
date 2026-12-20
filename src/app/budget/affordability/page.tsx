@@ -244,14 +244,14 @@ export default function AffordabilityPage() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Card><CardContent className="p-5">
             <h2 className="mb-3 font-semibold">Purchase range by DTI target — sell first</h2>
-            <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="text-gray-500"><th className="p-2">Target</th><th className="p-2">Purchase ceiling</th><th className="p-2">Housing / month</th></tr></thead>
-              <tbody>{plan.dtiComparison.map(row => <tr key={row.dtiTarget} className="border-t border-gray-200 dark:border-gray-700"><td className="p-2">{row.dtiTarget}%</td><td className="p-2 font-semibold">{money(row.price)}</td><td className="p-2">{money(row.purchase?.housing.total)}</td></tr>)}</tbody></table></div>
+            <div className="data-panel data-panel-compact"><table className="w-full text-left text-sm"><thead><tr className="text-gray-500"><th className="p-2">Target</th><th className="p-2">Purchase ceiling</th><th className="p-2">Housing / month</th></tr></thead>
+              <tbody>{plan.dtiComparison.map(row => <tr key={row.dtiTarget} className="border-t border-gray-200 dark:border-gray-700"><td data-label="Target" className="p-2">{row.dtiTarget}%</td><td data-label="Purchase ceiling" className="p-2 font-semibold">{money(row.price)}</td><td data-label="Housing / month" className="p-2">{money(row.purchase?.housing.total)}</td></tr>)}</tbody></table></div>
             <p className="mt-3 text-xs text-gray-500">A higher DTI target may not increase the price if cash or take-home cash flow is the limiting factor. Fannie Mae limits vary by underwriting method and borrower qualifications.</p>
           </CardContent></Card>
           <Card><CardContent className="p-5">
             <h2 className="mb-3 font-semibold">If your home sells for less or more</h2>
-            <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="text-gray-500"><th className="p-2">Sale price</th><th className="p-2">Net proceeds</th><th className="p-2">Purchase ceiling</th></tr></thead>
-              <tbody>{plan.sensitivity.map(row => <tr key={row.sale?.price} className="border-t border-gray-200 dark:border-gray-700"><td className="p-2">{money(row.sale?.price)}</td><td className="p-2">{money(row.sale?.net)}</td><td className="p-2">{money(row.scenario.price)}</td></tr>)}</tbody></table></div>
+            <div className="data-panel data-panel-compact"><table className="w-full text-left text-sm"><thead><tr className="text-gray-500"><th className="p-2">Sale price</th><th className="p-2">Net proceeds</th><th className="p-2">Purchase ceiling</th></tr></thead>
+              <tbody>{plan.sensitivity.map(row => <tr key={row.sale?.price} className="border-t border-gray-200 dark:border-gray-700"><td data-label="Sale price" className="p-2">{money(row.sale?.price)}</td><td data-label="Net proceeds" className="p-2">{money(row.sale?.net)}</td><td data-label="Purchase ceiling" className="p-2">{money(row.scenario.price)}</td></tr>)}</tbody></table></div>
             {!plan.sensitivity.length && <p className="text-sm text-gray-500">Enter your expected sale price to compare ±5% outcomes.</p>}
           </CardContent></Card>
         </div>
@@ -272,14 +272,14 @@ export default function AffordabilityPage() {
 
       {plan && <Card><CardContent className="space-y-4 p-5">
         <h2 className="font-semibold">Low or zero down — compare cash and monthly cost</h2>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+        <div className="data-panel data-panel-standard"><table className="w-full text-left text-sm">
           <thead className="text-gray-500"><tr><th className="p-2">Down payment</th><th className="p-2">Purchase ceiling</th><th className="p-2">Cash: down + closing</th><th className="p-2">Reserves kept</th><th className="p-2">Housing / month</th></tr></thead>
           <tbody>{plan.downPaymentComparison.map(row => <tr key={row.downPaymentPercent} className="border-t border-gray-200 dark:border-gray-700">
-            <td className="p-2">{row.downPaymentPercent}%{row.conditional && <span className="block text-xs text-amber-700 dark:text-amber-300">Eligibility unconfirmed</span>}</td>
-            <td className="p-2 font-semibold">{money(row.scenario.price)}</td>
-            <td className="p-2">{row.scenario.purchase ? money(row.scenario.purchase.down + row.scenario.purchase.closing) : 'Unknown'}</td>
-            <td className="p-2">{money(row.scenario.purchase?.reserve)}</td>
-            <td className="p-2">{money(row.scenario.purchase?.housing.total)}</td>
+            <td data-label="Down payment" className="p-2">{row.downPaymentPercent}%{row.conditional && <span className="block text-xs text-amber-700 dark:text-amber-300">Eligibility unconfirmed</span>}</td>
+            <td data-label="Purchase ceiling" className="p-2 font-semibold">{money(row.scenario.price)}</td>
+            <td data-label="Cash: down + closing" className="p-2">{row.scenario.purchase ? money(row.scenario.purchase.down + row.scenario.purchase.closing) : 'Unknown'}</td>
+            <td data-label="Reserves kept" className="p-2">{money(row.scenario.purchase?.reserve)}</td>
+            <td data-label="Housing / month" className="p-2">{money(row.scenario.purchase?.housing.total)}</td>
           </tr>)}</tbody></table></div>
         <p className="text-sm text-amber-800 dark:text-amber-200">Zero down does not mean zero closing costs or reserves. VA eligibility is {source.vaEligibility === 'unknown' ? 'unconfirmed' : source.vaEligibility}. These are financing what-ifs using the displayed rate and insurance assumptions, not VA, USDA or FHA program quotes. Program-specific mortgage insurance and upfront fees can change the price limit.</p>
         <ul className="list-disc space-y-2 pl-5 text-sm text-gray-600 dark:text-gray-300">

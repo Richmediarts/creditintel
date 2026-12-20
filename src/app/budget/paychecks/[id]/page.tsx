@@ -207,7 +207,7 @@ export default function PaycheckViewPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 lg:grid-cols-6 border-b-2 border-slate-300 dark:border-slate-500 bg-white dark:bg-gray-800">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-b-2 border-slate-300 dark:border-slate-500 bg-white dark:bg-gray-800">
           <IdCell label="Employee Name" val={pc.employee_name} />
           <IdCell label="Company" val={pc.company || 'NCR Voyix Corp.'} />
           <IdCell label="Employee ID" val={pc.employee_id} />
@@ -217,40 +217,24 @@ export default function PaycheckViewPage() {
         </div>
 
         {/* Summary strip */}
-        <div className="bg-white dark:bg-gray-800">
-          <div className="grid grid-cols-3 lg:grid-cols-7 bg-slate-900">
-            {[
-              { label: 'Period', right: false },
-              { label: 'Hours Worked', right: true },
-              { label: 'Gross Pay', right: true },
-              { label: 'Pre-Tax Ded.', right: true },
-              { label: 'Emp. Taxes', right: true },
-              { label: 'Post-Tax Ded.', right: true },
-              { label: 'Net Pay', right: true },
-            ].map((h) => (
-              <div key={h.label} className={`px-3 py-2 text-xs uppercase tracking-widest text-slate-300 font-mono ${h.right ? 'text-right' : 'text-left'}`}>
-                {h.label}
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-3 lg:grid-cols-7 bg-slate-900">
-            {[
-              { label: 'Current', val: '', money: false },
-              { label: '', val: String(hours), money: true },
-              { label: '', val: fmt(pc.gross_pay), money: true },
-              { label: '', val: fmt(pc.pre_tax_deductions), money: true },
-              { label: '', val: fmt(pc.employee_taxes), money: true },
-              { label: '', val: fmt(pc.post_tax_deductions), money: true },
-              { label: '', val: fmt(pc.net_pay), money: true },
-            ].map((c, i) => (
-              <div key={i} className={`px-3 py-2 text-sm font-medium text-white font-mono ${c.money ? 'text-right' : 'text-left text-slate-300 uppercase'}`}>
-                {c.label}{c.money ? c.val : c.val}
-              </div>
-            ))}
-          </div>
-        </div>
+        <dl className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-7 bg-slate-900 font-mono [overflow-wrap:anywhere]">
+          {[
+            ['Period', 'Current'],
+            ['Hours worked', String(hours)],
+            ['Gross pay', fmt(pc.gross_pay)],
+            ['Pre-tax ded.', fmt(pc.pre_tax_deductions)],
+            ['Emp. taxes', fmt(pc.employee_taxes)],
+            ['Post-tax ded.', fmt(pc.post_tax_deductions)],
+            ['Net pay', fmt(pc.net_pay)],
+          ].map(([label, value]) => (
+            <div key={label} className="px-3 py-3 xl:text-right first:text-left">
+              <dt className="text-xs uppercase tracking-wide text-slate-300">{label}</dt>
+              <dd className="mt-1 text-sm font-medium text-white">{value}</dd>
+            </div>
+          ))}
+        </dl>
 
-        <CardContent className="p-6 bg-slate-100 dark:bg-slate-950">
+        <CardContent className="p-2 sm:p-6 bg-slate-100 dark:bg-slate-950">
           <div className="max-w-[960px] mx-auto bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-600 dark:border-gray-700 shadow-lg rounded-sm">
             {/* Net pay hero */}
             <div className="mx-6 my-4 bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-700 rounded px-6 py-4 flex justify-between items-center flex-wrap gap-4">
@@ -265,12 +249,12 @@ export default function PaycheckViewPage() {
             </div>
 
             {/* Earnings */}
-            <div className="px-6 pb-2">
+            <div className="px-3 sm:px-6 pb-2">
               <div className="flex items-center gap-3 mb-3">
                 <h2 className="font-mono text-xs uppercase tracking-widest text-slate-600 dark:text-slate-300">Earnings</h2>
                 <div className="flex-1 h-px bg-slate-200 dark:bg-slate-600" />
               </div>
-              <div className="overflow-x-auto"><table className="w-full text-sm">
+              <div className="data-panel data-panel-standard"><table className="w-full text-sm">
                 <thead>
                   <tr className="text-xs uppercase tracking-widest text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-600">
                     <th className="text-left py-1.5 pr-2 font-medium">Description</th>
@@ -282,10 +266,10 @@ export default function PaycheckViewPage() {
                 <tbody>
                   {earnings.length > 0 ? earnings.map((e) => (
                     <tr key={e.label} className="border-b border-slate-200 dark:border-slate-600">
-                      <td className="py-1.5 pr-2 text-slate-900 dark:text-slate-100">{e.label}</td>
-                      <td className="text-right py-1.5 px-2 font-mono text-slate-600 dark:text-slate-300">{e.label === 'Salary' && e.hours === undefined ? salaryHours : fmtHours(e.hours)}</td>
-                      <td className="text-right py-1.5 px-2 font-mono text-slate-600 dark:text-slate-300">{e.label === 'Salary' ? '—' : fmtRate(e.rate)}</td>
-                      <td className="text-right py-1.5 px-2 font-mono font-medium text-slate-900 dark:text-slate-100">{fmt(e.amount)}</td>
+                      <td data-label="Description" className="py-1.5 pr-2 text-slate-900 dark:text-slate-100">{e.label}</td>
+                      <td data-label="Hours" className="text-right py-1.5 px-2 font-mono text-slate-600 dark:text-slate-300">{e.label === 'Salary' && e.hours === undefined ? salaryHours : fmtHours(e.hours)}</td>
+                      <td data-label="Rate" className="text-right py-1.5 px-2 font-mono text-slate-600 dark:text-slate-300">{e.label === 'Salary' ? '—' : fmtRate(e.rate)}</td>
+                      <td data-label="Amount" className="text-right py-1.5 px-2 font-mono font-medium text-slate-900 dark:text-slate-100">{fmt(e.amount)}</td>
                     </tr>
                   )) : (
                     <tr><td colSpan={4} className="py-3 text-slate-600 dark:text-slate-300 text-center">No earnings breakdown recorded.</td></tr>
@@ -302,14 +286,14 @@ export default function PaycheckViewPage() {
             </div>
 
             {/* Deductions two-col */}
-            <div className="px-6 py-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="px-3 sm:px-6 py-4 grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <div className="flex items-center gap-3 mb-3">
                   <h2 className="font-mono text-xs uppercase tracking-widest text-slate-600 dark:text-slate-300">Pre-Tax Deductions</h2>
                   <div className="flex-1 h-px bg-slate-200 dark:bg-slate-600" />
                   <span className="font-mono text-xs uppercase px-2 py-0.5 rounded-full bg-orange-50 text-orange-800 dark:bg-orange-950 dark:text-orange-200 font-semibold">Pre-Tax</span>
                 </div>
-                <div className="overflow-x-auto"><table className="w-full text-sm">
+                <div className="data-panel data-panel-compact"><table className="w-full text-sm">
                   <thead>
                     <tr className="text-xs uppercase tracking-widest text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-600">
                       <th className="text-left py-1.5 pr-2 font-medium">Description</th>
@@ -319,8 +303,8 @@ export default function PaycheckViewPage() {
                   <tbody>
                     {preTax.length > 0 ? preTax.map((d) => (
                       <tr key={d.label} className="border-b border-slate-200 dark:border-slate-600">
-                        <td className="py-1.5 pr-2 text-slate-900 dark:text-slate-100">{d.label}</td>
-                        <td className="text-right py-1.5 px-2 font-mono text-slate-900 dark:text-slate-100">{fmt(d.amount)}</td>
+                        <td data-label="Description" className="py-1.5 pr-2 text-slate-900 dark:text-slate-100">{d.label}</td>
+                        <td data-label="Amount" className="text-right py-1.5 px-2 font-mono text-slate-900 dark:text-slate-100">{fmt(d.amount)}</td>
                       </tr>
                     )) : (
                       <tr><td colSpan={2} className="py-3 text-slate-600 dark:text-slate-300 text-center">None</td></tr>
@@ -341,7 +325,7 @@ export default function PaycheckViewPage() {
                   <div className="flex-1 h-px bg-slate-200 dark:bg-slate-600" />
                   <span className="font-mono text-xs uppercase px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-200 font-semibold">Post-Tax</span>
                 </div>
-                <div className="overflow-x-auto"><table className="w-full text-sm">
+                <div className="data-panel data-panel-compact"><table className="w-full text-sm">
                   <thead>
                     <tr className="text-xs uppercase tracking-widest text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-600">
                       <th className="text-left py-1.5 pr-2 font-medium">Description</th>
@@ -351,8 +335,8 @@ export default function PaycheckViewPage() {
                   <tbody>
                     {postTax.length > 0 ? postTax.map((d) => (
                       <tr key={d.label} className="border-b border-slate-200 dark:border-slate-600">
-                        <td className="py-1.5 pr-2 text-slate-900 dark:text-slate-100">{d.label}</td>
-                        <td className="text-right py-1.5 px-2 font-mono text-slate-900 dark:text-slate-100">{fmt(d.amount)}</td>
+                        <td data-label="Description" className="py-1.5 pr-2 text-slate-900 dark:text-slate-100">{d.label}</td>
+                        <td data-label="Amount" className="text-right py-1.5 px-2 font-mono text-slate-900 dark:text-slate-100">{fmt(d.amount)}</td>
                       </tr>
                     )) : (
                       <tr><td colSpan={2} className="py-3 text-slate-600 dark:text-slate-300 text-center">None</td></tr>
@@ -374,7 +358,7 @@ export default function PaycheckViewPage() {
                 <h2 className="font-mono text-xs uppercase tracking-widest text-slate-600 dark:text-slate-300">Employee Taxes</h2>
                 <div className="flex-1 h-px bg-slate-200 dark:bg-slate-600" />
               </div>
-              <div className="overflow-x-auto"><table className="w-full text-sm">
+              <div className="data-panel data-panel-compact"><table className="w-full text-sm">
                 <thead>
                   <tr className="text-xs uppercase tracking-widest text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-600">
                     <th className="text-left py-1.5 pr-2 font-medium">Description</th>
@@ -384,8 +368,8 @@ export default function PaycheckViewPage() {
                 <tbody>
                   {taxes.length > 0 ? taxes.map((t) => (
                     <tr key={t.label} className="border-b border-slate-200 dark:border-slate-600">
-                      <td className="py-1.5 pr-2 text-slate-900 dark:text-slate-100">{t.label}</td>
-                      <td className="text-right py-1.5 px-2 font-mono text-slate-900 dark:text-slate-100">{fmt(t.amount)}</td>
+                      <td data-label="Description" className="py-1.5 pr-2 text-slate-900 dark:text-slate-100">{t.label}</td>
+                      <td data-label="Amount" className="text-right py-1.5 px-2 font-mono text-slate-900 dark:text-slate-100">{fmt(t.amount)}</td>
                     </tr>
                   )) : (
                     <tr><td colSpan={2} className="py-3 text-slate-600 dark:text-slate-300 text-center">None</td></tr>

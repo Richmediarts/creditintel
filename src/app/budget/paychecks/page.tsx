@@ -485,7 +485,7 @@ export default function PaychecksPage() {
         <CardContent className="p-5">
           <div className="flex items-center justify-between mb-3 flex-wrap gap-y-3">
             <CardTitle className="text-sm">Paystub History</CardTitle>
-            <Badge variant="info">{paychecks.length} Paychecks</Badge>
+            <Badge variant="info">{paychecks.length} Paycheck{paychecks.length === 1 ? '' : 's'}</Badge>
           </div>
           {nextPaycheck && (
             <p className="text-xs text-gray-400 mb-3">
@@ -494,7 +494,7 @@ export default function PaychecksPage() {
           )}
 
           {paychecks.length > 0 ? (
-            <div className="overflow-x-auto">
+            <div className="data-panel data-panel-wide">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-gray-400 border-b border-gray-200 dark:border-gray-700">
@@ -509,12 +509,12 @@ export default function PaychecksPage() {
                 <tbody>
                   {paychecks.map((pc) => (
                     <tr key={pc.id} className="border-b border-gray-100 dark:border-gray-800">
-                      <td className="py-2 pr-3 text-gray-900 dark:text-white">{String(pc.check_date || pc.pay_date || '—')}</td>
-                      <td className="py-2 pr-3 text-gray-600 dark:text-gray-300">{String(pc.employee_name || 'N/A')}</td>
-                      <td className="py-2 pr-3 text-gray-600 dark:text-gray-300">{String(pc.company || 'N/A')}</td>
-                      <td className="py-2 pr-3 text-right font-semibold text-gray-900 dark:text-white">{fmt(pc.gross_pay)}</td>
-                      <td className="py-2 pr-3 text-right font-semibold text-green-600">{fmt(pc.net_pay)}</td>
-                      <td className="py-2 text-right whitespace-nowrap">
+                      <td data-label="Check Date" className="py-2 pr-3 text-gray-900 dark:text-white">{String(pc.check_date || pc.pay_date || '—')}</td>
+                      <td data-label="Employee" className="py-2 pr-3 text-gray-600 dark:text-gray-300">{String(pc.employee_name || 'N/A')}</td>
+                      <td data-label="Company" className="py-2 pr-3 text-gray-600 dark:text-gray-300">{String(pc.company || 'N/A')}</td>
+                      <td data-label="Gross" className="py-2 pr-3 text-right font-semibold text-gray-900 dark:text-white">{fmt(pc.gross_pay)}</td>
+                      <td data-label="Net Pay" className="py-2 pr-3 text-right font-semibold text-green-600">{fmt(pc.net_pay)}</td>
+                      <td data-label="Actions" className="py-2 text-right whitespace-nowrap">
                         <Link href={`/budget/paychecks/${pc.id}`} className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 text-xs font-medium mr-3">
                           <Eye className="w-3.5 h-3.5" /> View
                         </Link>

@@ -38,7 +38,7 @@ function BadgeTag({ label, variant }: { label: string; variant: 'derog' | 'ok' |
 function AccountRow({ name, balance, badges }: { name: string; balance: string; badges?: React.ReactNode }) {
   return (
     <div className="flex justify-between items-center py-1 border-b border-gray-100 last:border-b-0 text-sm gap-1.5 flex-wrap gap-y-3">
-      <span className="font-medium truncate flex-1 min-w-0">{name}</span>
+      <span className="font-medium [overflow-wrap:anywhere] flex-1 min-w-0">{name}</span>
       <span className="text-xs text-gray-500 whitespace-nowrap shrink-0">
         {balance}
         {badges}
@@ -251,7 +251,7 @@ export default function ComparisonPage() {
       </div>
 
       {/* Three-bureau columns */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         {reports.map(report => (
           <BureauColumn key={report.bureau} report={report} isPrinted={isPrinted} />
         ))}
@@ -261,7 +261,7 @@ export default function ComparisonPage() {
           <Card>
             <CardContent className="p-5">
               <CardTitle className="mb-3 text-gray-900 dark:text-white">Cross-Bureau Summary</CardTitle>
-              <div className="overflow-x-auto">
+              <div className="data-panel data-panel-standard">
                 <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr className="border-b-2 border-gray-200 dark:border-gray-700">
@@ -274,19 +274,19 @@ export default function ComparisonPage() {
                   </thead>
                   <tbody>
                     <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <td className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Total Accounts</td>
-                      {reports.map(r => <td key={r.bureau} className="text-center py-2 px-1 text-gray-800 dark:text-gray-200">{r.summary.totalAccounts}</td>)}
+                      <td data-label="Item" className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Total Accounts</td>
+                      {reports.map(r => <td data-label={r.bureau} key={r.bureau} className="text-center py-2 px-1 text-gray-800 dark:text-gray-200">{r.summary.totalAccounts}</td>)}
                     </tr>
                     <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <td className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Derogatory Items</td>
-                      {reports.map(r => <td key={r.bureau} className="text-center py-2 px-1 font-bold text-red-600 dark:text-red-400">{r.summary.derogatoryAccounts}</td>)}
+                      <td data-label="Item" className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Derogatory Items</td>
+                      {reports.map(r => <td data-label={r.bureau} key={r.bureau} className="text-center py-2 px-1 font-bold text-red-600 dark:text-red-400">{r.summary.derogatoryAccounts}</td>)}
                     </tr>
                     <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <td className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Charge-offs</td>
+                      <td data-label="Item" className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Charge-offs</td>
                       {reports.map(r => {
                         const cos = r.accounts.filter(a => a.isChargeOff)
                         return (
-                          <td key={r.bureau} className="text-center py-2 px-1 text-xs text-gray-800 dark:text-gray-200">
+                          <td data-label={r.bureau} key={r.bureau} className="text-center py-2 px-1 text-xs text-gray-800 dark:text-gray-200">
                             {cos.length === 0 ? <span className="text-gray-400 dark:text-gray-500">None</span> : cos.map(co => (
                               <div key={co.id}>
                                 {isPrinted(co.creditorName, r.bureau) ? (
@@ -306,11 +306,11 @@ export default function ComparisonPage() {
                       })}
                     </tr>
                     <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <td className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Settled Accounts</td>
+                      <td data-label="Item" className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Settled Accounts</td>
                       {reports.map(r => {
                         const settled = r.accounts.filter(a => (a.remarks || '').toLowerCase().includes('less than full') || (a.remarks || '').toLowerCase().includes('settled'))
                         return (
-                          <td key={r.bureau} className="text-center py-2 px-1 text-gray-800 dark:text-gray-200">
+                          <td data-label={r.bureau} key={r.bureau} className="text-center py-2 px-1 text-gray-800 dark:text-gray-200">
                             {settled.length === 0 ? <span className="text-gray-400 dark:text-gray-500">-</span> : settled.flatMap((s, idx) => [
                               isPrinted(s.creditorName, r.bureau)
                                 ? <span key={s.id} className="inline-flex items-center gap-1">{s.creditorName}<PrintedBadge /></span>
@@ -322,11 +322,11 @@ export default function ComparisonPage() {
                       })}
                     </tr>
                     <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <td className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Late Payments</td>
+                      <td data-label="Item" className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Late Payments</td>
                       {reports.map(r => {
                         const lates = r.accounts.filter(a => a.isLate && !a.isChargeOff && !a.isCollection)
                         return (
-                          <td key={r.bureau} className="text-center py-2 px-1 text-gray-800 dark:text-gray-200">
+                          <td data-label={r.bureau} key={r.bureau} className="text-center py-2 px-1 text-gray-800 dark:text-gray-200">
                             {lates.length === 0 ? <span className="text-gray-400 dark:text-gray-500">-</span> : lates.flatMap((l, idx) => [
                               isPrinted(l.creditorName, r.bureau)
                                 ? <span key={l.id} className="inline-flex items-center gap-1">{l.creditorName}<PrintedBadge /></span>
@@ -338,12 +338,12 @@ export default function ComparisonPage() {
                       })}
                     </tr>
                     <tr className="border-b border-gray-200 dark:border-gray-700">
-                      <td className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Hard Inquiries</td>
-                      {reports.map(r => <td key={r.bureau} className="text-center py-2 px-1 font-bold text-gray-800 dark:text-gray-200">{r.summary.hardInquiries}</td>)}
+                      <td data-label="Item" className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Hard Inquiries</td>
+                      {reports.map(r => <td data-label={r.bureau} key={r.bureau} className="text-center py-2 px-1 font-bold text-gray-800 dark:text-gray-200">{r.summary.hardInquiries}</td>)}
                     </tr>
                     <tr>
-                      <td className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Total Debt (approx)</td>
-                      {reports.map(r => <td key={r.bureau} className="text-center py-2 px-1 font-bold text-gray-800 dark:text-gray-200">~{formatBalance(Math.round(r.summary.totalBalance / 1000) * 1000)}</td>)}
+                      <td data-label="Item" className="py-2 px-1 font-medium text-gray-800 dark:text-gray-200">Total Debt (approx)</td>
+                      {reports.map(r => <td data-label={r.bureau} key={r.bureau} className="text-center py-2 px-1 font-bold text-gray-800 dark:text-gray-200">~{formatBalance(Math.round(r.summary.totalBalance / 1000) * 1000)}</td>)}
                     </tr>
                   </tbody>
                 </table>

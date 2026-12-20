@@ -264,7 +264,7 @@ export default function FicoScoresPage() {
 
           <div>
             <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Where to Get Your Free FICO® 8 Scores</h3>
-            <div className="overflow-x-auto">
+            <div className="data-panel data-panel-compact">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-700">
@@ -275,9 +275,9 @@ export default function FicoScoresPage() {
                 </thead>
                 <tbody>
                   <tr className="border-b border-gray-100 dark:border-gray-800">
-                    <td className="py-2 pr-3 font-medium text-gray-900 dark:text-white">Experian</td>
-                    <td className="py-2 pr-3"><Badge variant="success">Yes</Badge></td>
-                    <td className="py-2">
+                    <td data-label="Bureau" className="py-2 pr-3 font-medium text-gray-900 dark:text-white">Experian</td>
+                    <td data-label="Free FICO 8?" className="py-2 pr-3"><Badge variant="success">Yes</Badge></td>
+                    <td data-label="Best Source" className="py-2">
                       <a href="https://usa.experian.com/login/index" target="_blank" rel="noopener noreferrer"
                         className="text-blue-600 hover:underline inline-flex items-center gap-1">
                         Experian Free Account <ExternalLink className="w-3 h-3" />
@@ -285,9 +285,9 @@ export default function FicoScoresPage() {
                     </td>
                   </tr>
                   <tr className="border-b border-gray-100 dark:border-gray-800">
-                    <td className="py-2 pr-3 font-medium text-gray-900 dark:text-white">Equifax</td>
-                    <td className="py-2 pr-3"><Badge variant="success">Yes</Badge></td>
-                    <td className="py-2">
+                    <td data-label="Bureau" className="py-2 pr-3 font-medium text-gray-900 dark:text-white">Equifax</td>
+                    <td data-label="Free FICO 8?" className="py-2 pr-3"><Badge variant="success">Yes</Badge></td>
+                    <td data-label="Best Source" className="py-2">
                       <a href="https://www.myfico.com" target="_blank" rel="noopener noreferrer"
                         className="text-blue-600 hover:underline inline-flex items-center gap-1">
                         myFICO Free Account <ExternalLink className="w-3 h-3" />
@@ -295,9 +295,9 @@ export default function FicoScoresPage() {
                     </td>
                   </tr>
                   <tr className="border-b border-gray-100 dark:border-gray-800">
-                    <td className="py-2 pr-3 font-medium text-gray-900 dark:text-white">TransUnion</td>
-                    <td className="py-2 pr-3"><Badge variant="success">Yes</Badge></td>
-                    <td className="py-2">
+                    <td data-label="Bureau" className="py-2 pr-3 font-medium text-gray-900 dark:text-white">TransUnion</td>
+                    <td data-label="Free FICO 8?" className="py-2 pr-3"><Badge variant="success">Yes</Badge></td>
+                    <td data-label="Best Source" className="py-2">
                       <a href="https://www.capitalone.com/creditwise/" target="_blank" rel="noopener noreferrer"
                         className="text-blue-600 hover:underline inline-flex items-center gap-1">
                         Capital One CreditWise <ExternalLink className="w-3 h-3" />

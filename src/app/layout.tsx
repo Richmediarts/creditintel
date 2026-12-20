@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import './data-panels.css'
 import { DashboardShell } from '@/components/layout/DashboardShell'
 
 export const metadata: Metadata = {

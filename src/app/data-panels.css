@@ -1,0 +1,124 @@
+/* Size against the available panel, including cards beside a sidebar. */
+.data-panel {
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.data-panel :is(th, td) {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-panel td.truncate, .data-panel td .truncate:not(input) {
+  white-space: normal;
+  overflow: visible;
+  max-width: none;
+}
+
+.data-panel :is(input, select) { min-width: 0; max-width: 100%; }
+
+@media screen {
+  @container (width < 760px) {
+    .data-panel > table, .data-panel :is(tbody, tfoot) {
+      display: block;
+      width: 100%;
+    }
+    /* Leave the headers available to assistive technology. */
+    .data-panel thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .data-panel tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
+      gap: 10px 12px;
+      padding: 14px 10px;
+      margin-bottom: 10px;
+      border: 1px solid #dbe3ee;
+      border-radius: 12px;
+    }
+    .dark .data-panel tbody tr { border-color: #374151; }
+    .data-panel tbody td {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      text-align: left;
+      white-space: normal;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .data-panel td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      color: #53647b;
+      font: 500 12px/1.4 system-ui, sans-serif;
+      margin-bottom: 2px;
+    }
+    .dark .data-panel td[data-label]::before { color: #aebed1; }
+    .data-panel tbody td:first-child,
+    .data-panel td:is([data-label="Description"], [data-label="Notes"], [data-label="Company"], [data-label="Account"], [data-label="Inaccuracies"]) {
+      grid-column: 1 / -1;
+    }
+    .data-panel tbody td:first-child:not([colspan]) {
+      font-weight: 650;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #94a3b837;
+    }
+    .data-panel td:is([data-label="Amount"], [data-label="Net Pay"], [data-label="Net Difference"]) { font-weight: 700; }
+    .data-panel td[data-label^="Action"] {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .data-panel td[data-label^="Action"]::before,
+    .data-panel td[data-label^="Action"]:empty { display: none; }
+    .data-panel td[data-label^="Action"] :is(a, button) {
+      display: inline-flex;
+      flex: 1 1 auto;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 44px;
+      margin: 0;
+      padding: 5px;
+      border-radius: 8px;
+      background: color-mix(in srgb, currentColor 7%, transparent);
+      opacity: 1;
+    }
+    .data-panel button[title="Remove"] { color: #be123c; }
+    .dark .data-panel button[title="Remove"] { color: #fda4af; }
+    .data-panel button[title="Remove"]::after { content: "Remove"; }
+    .data-panel td :is(input, select) {
+      font-size: 16px;
+      min-height: 40px;
+      border: 1px solid #94a3b8;
+      border-radius: 7px;
+      padding: 5px;
+      width: 100%;
+    }
+    .data-panel td :is(.whitespace-nowrap, a, span) { white-space: normal; max-width: 100%; }
+    .data-panel tfoot tr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .data-panel tfoot td:empty { display: none; }
+    .data-panel tfoot td { min-width: 0; border: 0; }
+    .data-panel td[data-label="Employee"] { grid-column: 1 / -1; }
+    .data-panel-compact tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .data-panel-compact td:nth-child(2):last-child { grid-column: 1 / -1; }
+    .data-panel-wide tbody tr { background: color-mix(in srgb, #64748b 3%, transparent); }
+  }
+  @container (width < 330px) {
+    .data-panel tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .data-panel td:has(input), .data-panel td[data-label="Best Source"] { grid-column: 1 / -1; }
+  }
+}

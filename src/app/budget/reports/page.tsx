@@ -338,7 +338,7 @@ export default function PayPeriodReportsPage() {
               <Card key={s.label}>
                 <CardContent className="p-3 sm:p-5">
                   <p className="text-[10px] sm:text-xs font-medium text-gray-500 dark:text-gray-400">{s.label}</p>
-                  <p className={`text-lg sm:text-2xl font-bold mt-1 truncate ${s.color || (Number(s.value) >= 0 ? 'text-gray-900 dark:text-white' : 'text-red-500')}`}>{fmt(s.value)}</p>
+                  <p className={`text-lg sm:text-2xl font-bold mt-1 [overflow-wrap:anywhere] ${s.color || (Number(s.value) >= 0 ? 'text-gray-900 dark:text-white' : 'text-red-500')}`}>{fmt(s.value)}</p>
                 </CardContent>
               </Card>
             ))}
@@ -351,7 +351,7 @@ export default function PayPeriodReportsPage() {
                 <CardTitle className="text-sm">Pay Period Summary</CardTitle>
                 <Badge variant="info">{visibleKeys.length} Period{visibleKeys.length !== 1 ? 's' : ''}</Badge>
               </div>
-              <div className="overflow-x-auto">
+              <div className="data-panel data-panel-standard">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-gray-400 border-b border-gray-200 dark:border-gray-700">
@@ -372,19 +372,19 @@ export default function PayPeriodReportsPage() {
                       return (
                         <React.Fragment key={key}>
                           <tr className={`border-b border-gray-100 dark:border-gray-800 ${isOpen ? 'bg-gray-50 dark:bg-gray-800/40' : ''} cursor-pointer`} onClick={() => toggleExpanded(key)}>
-                            <td className="py-2 pr-3 font-medium text-gray-900 dark:text-white">
-                              <span className="inline-flex items-center gap-1">
+                            <td data-label="Pay Period" className="py-2 pr-3 font-medium text-gray-900 dark:text-white">
+                              <button type="button" aria-expanded={isOpen} className="inline-flex min-h-11 items-center gap-1 text-left">
                                 {isOpen ? <ChevronUp className="w-3.5 h-3.5 text-gray-400" /> : <ChevronDown className="w-3.5 h-3.5 text-gray-400" />}
                                 <span className="flex flex-col">
                                   <span>{shortDate(key)}</span>
                                   <span className="text-xs font-normal text-gray-400">Pay period {shortDate(p.periodBegin)} – {shortDate(p.periodEnd)}</span>
                                 </span>
-                              </span>
+                              </button>
                             </td>
-                            <td className="py-2 pr-3 text-right text-gray-700 dark:text-gray-300">{fmt(p.income)}</td>
-                            <td className="py-2 pr-3 text-right text-green-600 dark:text-green-400">{fmt(p.expenses)} <span className="text-xs text-gray-400">({countPaid})</span></td>
-                            <td className="py-2 pr-3 text-right text-amber-600 dark:text-amber-400">{fmt(p.dueExpenses)} <span className="text-xs text-gray-400">({countDue})</span></td>
-                            <td className={`py-2 text-right font-semibold ${net >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>
+                            <td data-label="Income (Net)" className="py-2 pr-3 text-right text-gray-700 dark:text-gray-300">{fmt(p.income)}</td>
+                            <td data-label="Bills Paid" className="py-2 pr-3 text-right text-green-600 dark:text-green-400">{fmt(p.expenses)} <span className="text-xs text-gray-400">({countPaid})</span></td>
+                            <td data-label="Bills Due" className="py-2 pr-3 text-right text-amber-600 dark:text-amber-400">{fmt(p.dueExpenses)} <span className="text-xs text-gray-400">({countDue})</span></td>
+                            <td data-label="Net Difference" className={`py-2 text-right font-semibold ${net >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>
                               {net >= 0 ? '+' : ''}{fmt(net)}
                             </td>
                           </tr>
@@ -570,7 +570,7 @@ export default function PayPeriodReportsPage() {
               )}
 
               {/* Transactions table */}
-              <div className="overflow-x-auto">
+              <div className="data-panel data-panel-standard">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-xs text-gray-400 border-b border-gray-200 dark:border-gray-700">
@@ -587,18 +587,18 @@ export default function PayPeriodReportsPage() {
                       const color = categoryColor(label)
                       return (
                         <tr key={tx.id} className="border-b border-gray-100 dark:border-gray-800">
-                          <td className="py-2 pr-3 whitespace-nowrap text-gray-600 dark:text-gray-400">{shortTxDate(tx.date)}</td>
-                          <td className="py-2 pr-3 max-w-[240px] truncate text-gray-900 dark:text-white" title={tx.description}>{tx.description || '—'}</td>
-                          <td className="py-2 pr-3 max-w-[160px] truncate text-gray-500 dark:text-gray-400" title={tx.account_name || ''}>
+                          <td data-label="Date" className="py-2 pr-3 whitespace-nowrap text-gray-600 dark:text-gray-400">{shortTxDate(tx.date)}</td>
+                          <td data-label="Description" className="py-2 pr-3 max-w-[240px] truncate text-gray-900 dark:text-white" title={tx.description}>{tx.description || '—'}</td>
+                          <td data-label="Account" className="py-2 pr-3 max-w-[160px] truncate text-gray-500 dark:text-gray-400" title={tx.account_name || ''}>
                             {tx.account_name || (tx.account_kind === 'credit' ? 'Credit Card' : 'Bank Account')}
                           </td>
-                          <td className="py-2 pr-3">
+                          <td data-label="Category" className="py-2 pr-3">
                             <span className="inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
                               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
                               {label}
                             </span>
                           </td>
-                          <td className={`py-2 text-right font-semibold tabular-nums whitespace-nowrap ${tx.amount < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
+                          <td data-label="Amount" className={`py-2 text-right font-semibold tabular-nums whitespace-nowrap ${tx.amount < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
                             {fmt(tx.amount)}
                           </td>
                         </tr>

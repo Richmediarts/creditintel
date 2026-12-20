@@ -375,7 +375,7 @@ export default function BankAccountsPage() {
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
+                <p className="text-sm text-gray-500 dark:text-gray-400 [overflow-wrap:anywhere]">
                   {account.institution ? (
                     account.website ? (
                       <a href={normalizeUrl(account.website)} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">{account.institution}</a>
@@ -773,7 +773,7 @@ export default function BankAccountsPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="data-panel data-panel-standard">
                     <table className="w-full text-left">
                       <thead>
                         <tr className="bg-gray-50 dark:bg-gray-800/60 text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -786,16 +786,16 @@ export default function BankAccountsPage() {
                       <tbody>
                         {recentTx.map((tx) => (
                           <tr key={tx.id} className="border-t border-gray-100 dark:border-gray-800">
-                            <td className="py-2 px-3 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                            <td data-label="Date" className="py-2 px-3 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
                               {formatTxDate(tx.date)}
                             </td>
-                            <td className="py-2 px-3 text-sm text-gray-900 dark:text-white truncate max-w-[260px]">
+                            <td data-label="Description" className="py-2 px-3 text-sm text-gray-900 dark:text-white truncate max-w-[260px]">
                               {tx.description || '—'}
                             </td>
-                            <td className="py-2 px-3 text-sm text-gray-600 dark:text-gray-400 truncate max-w-[180px]">
+                            <td data-label="Account" className="py-2 px-3 text-sm text-gray-600 dark:text-gray-400 truncate max-w-[180px]">
                               {tx.account_name}
                             </td>
-                            <td className={`py-2 px-3 text-right text-sm font-semibold tabular-nums whitespace-nowrap ${tx.amount < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
+                            <td data-label="Amount" className={`py-2 px-3 text-right text-sm font-semibold tabular-nums whitespace-nowrap ${tx.amount < 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
                               {fmt(tx.amount)}
                             </td>
                           </tr>

@@ -69,19 +69,19 @@ export function BillCalendarPopup({ period, entries, total, onClose }: {
           })
           return <section key={toDateString(month)} aria-label={month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}>
             <h3 className="mb-2 font-semibold">{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h3>
-            <div className="overflow-x-auto pb-2">
-              <div className="min-w-[560px]">
-                <div className="grid grid-cols-7 text-center text-xs font-medium text-gray-500 dark:text-gray-400">
+            <div className="pb-2">
+              <div className="min-w-0">
+                <div className="hidden sm:grid grid-cols-7 text-center text-xs font-medium text-gray-500 dark:text-gray-400">
                   {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => <div key={day} className="py-2">{day}</div>)}
                 </div>
-                <div className="grid grid-cols-7 gap-1">
+                <div className="grid sm:grid-cols-7 gap-1">
                   {cells.map((day, index) => {
-                    if (!day) return <div key={'blank-' + index} />
+                    if (!day) return <div className="hidden sm:block" key={'blank-' + index} />
                     const date = toDateString(day)
                     const selected = date >= period.start && date <= period.end
                     const dayEntries = entries.filter(entry => entry.date === date)
-                    return <div key={date} className={`min-h-24 rounded-lg border p-2 ${selected ? 'border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/30' : 'border-gray-100 bg-gray-50 text-gray-400 dark:border-gray-800 dark:bg-gray-950/30'} ${date === today ? 'ring-2 ring-blue-500' : ''}`}>
-                      <time dateTime={date} title={day.toLocaleDateString('en-US', { dateStyle: 'full' })} className="text-xs font-semibold">{day.getDate()}{date === today && <span className="ml-1 text-[10px] text-blue-600 dark:text-blue-300">Today</span>}</time>
+                    return <div key={date} className={`sm:min-h-24 min-w-0 [overflow-wrap:anywhere] rounded-lg border p-2 ${!selected ? 'hidden sm:block' : ''} ${selected ? 'border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/30' : 'border-gray-100 bg-gray-50 text-gray-400 dark:border-gray-800 dark:bg-gray-950/30'} ${date === today ? 'ring-2 ring-blue-500' : ''}`}>
+                      <time dateTime={date} title={day.toLocaleDateString('en-US', { dateStyle: 'full' })} className="text-xs font-semibold"><span className="sm:hidden">{day.toLocaleDateString('en-US', { weekday: 'short' })} </span>{day.getDate()}{date === today && <span className="ml-1 text-[10px] text-blue-600 dark:text-blue-300">Today</span>}</time>
                       <div className="mt-1 space-y-1">{dayEntries.map(entry => (
                         <div key={entry.id} className={`rounded p-1 text-[11px] leading-snug ${entry.paid ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' : entry.amount == null ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200' : 'bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-100'}`}>
                           <p className="break-words font-medium">{entry.name}</p>
