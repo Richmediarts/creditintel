@@ -15,8 +15,21 @@ export async function GET(request: NextRequest) {
   }
 
   const db = getDb()
-  const rows = (await db.prepare('SELECT bureau, data, previous_data IS NOT NULL AS restorable FROM reports WHERE user_id = ?').all(auth.userId)) as { bureau: string, data: string, restorable: boolean }[]
+  const rows = (await db.prepare('SELECT bureau, data, previous_data FROM reports WHERE user_id = ?').all(auth.userId)) as { bureau: string, data: string, previous_data: string | null }[]
 
+  // Expose only comparison fields, never the previous document.
+  const previousBalances: Record<string, { date: string, balance: number }> = {}
+  for (const row of rows) {
+    if (!row.previous_data) continue
+    try {
+      const old = JSON.parse(row.previous_data)
+      if (old.bureau === row.bureau && typeof old.personalInfo?.reportDate === 'string' && Number.isFinite(old.summary?.totalBalance)) {
+        previousBalances[row.bureau] = { date: old.personalInfo.reportDate, balance: old.summary.totalBalance }
+      }
+    } catch {
+      // An unreadable older version must not hide the current report.
+    }
+  }
   const reports = rows.map(r => {
     try {
       return JSON.parse(r.data)
@@ -26,7 +39,7 @@ export async function GET(request: NextRequest) {
   }).filter(Boolean)
 
   if (reports.length !== rows.length) return NextResponse.json({ error: "Unreadable saved report" }, { status: 500 })
-  return NextResponse.json({ reports, restorable: rows.filter(r => r.restorable).map(r => r.bureau) })
+  return NextResponse.json({ reports, previousBalances, restorable: rows.filter(r => r.previous_data).map(r => r.bureau) })
 }
 
 export async function POST(request: NextRequest) {

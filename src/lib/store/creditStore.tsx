@@ -172,7 +172,9 @@ async function requestReports(url: string, options?: RequestInit) {
   return body
 }
 
-async function fetchServerReports(): Promise<{ reports: BureauReport[], restorable: Bureau[] }> {
+type PreviousBalances = Partial<Record<Bureau, { date: string, balance: number }>>
+
+async function fetchServerReports(): Promise<{ reports: BureauReport[], previousBalances?: PreviousBalances, restorable: Bureau[] }> {
   const data = await requestReports('/api/reports')
   if (!Array.isArray(data.reports)) throw new Error('Invalid reports response')
   return data
@@ -194,6 +196,7 @@ async function saveReportToServer(report: BureauReport, replace = false) {
 interface CreditContextType {
   removed: BureauReport[]
   undoRemoval: (report: BureauReport) => Promise<void>
+  previousBalances: PreviousBalances
   restorable: Bureau[]
   restoreReport: (bureau: Bureau) => Promise<void>
   state: CreditState
@@ -216,6 +219,7 @@ function ReportSession({ children }: { children: React.ReactNode }) {
   const [initialized, setInitialized] = React.useState(false)
 
   const [removed, setRemoved] = React.useState<BureauReport[]>([])
+  const [previousBalances, setPreviousBalances] = React.useState<PreviousBalances>({})
   const [restorable, setRestorable] = React.useState<Bureau[]>([])
   const [readFailed, setReadFailed] = React.useState(false)
   const [retry, setRetry] = React.useState(0)
@@ -225,8 +229,9 @@ function ReportSession({ children }: { children: React.ReactNode }) {
     let cancelled = false
 
     if (user) {
-      fetchServerReports().then(({ reports, restorable }) => {
+      fetchServerReports().then(({ reports, restorable, previousBalances }) => {
         if (cancelled) return
+        setPreviousBalances(previousBalances || {})
         setRestorable(restorable || [])
         setReadFailed(false)
         dispatch({ type: 'REPLACE_STATE', payload: { reports, creditData: null } })
@@ -262,6 +267,7 @@ function ReportSession({ children }: { children: React.ReactNode }) {
 
       if (user) {
         await saveReportToServer(data, !!previous)
+        if (previous) setPreviousBalances(list => ({ ...list, [data.bureau]: { date: previous.personalInfo.reportDate, balance: previous.summary.totalBalance } }))
         if (previous) setRestorable(list => [...new Set([...list, data.bureau])])
       }
       setRemoved(list => list.filter(r => r.bureau !== data.bureau))
@@ -294,6 +300,7 @@ function ReportSession({ children }: { children: React.ReactNode }) {
         const current = state.reports.find(r => r.bureau === bureau)
         if (current) setRemoved(list => [...list.filter(r => r.bureau !== bureau), current])
         dispatch({ type: 'REMOVE_REPORT', payload: bureau })
+        setPreviousBalances(list => ({ ...list, [bureau]: undefined }))
         setRestorable(list => list.filter(b => b !== bureau))
       } catch {
         failed.push(bureau)
@@ -315,7 +322,7 @@ function ReportSession({ children }: { children: React.ReactNode }) {
   const clearAll = () => removeReports(state.reports.map(r => r.bureau))
 
   return (
-    <CreditContext.Provider value={{ state, initialized: user ? initialized : !authLoading, uploadFile, removeReport, clearAll, restorable, restoreReport, removed, undoRemoval }}>
+    <CreditContext.Provider value={{ state, initialized: user ? initialized : !authLoading, uploadFile, removeReport, clearAll, previousBalances, restorable, restoreReport, removed, undoRemoval }}>
       {readFailed && <div role="alert" className="p-3 text-center">Unable to load saved reports. <button className="underline" onClick={() => setRetry(n => n + 1)}>Retry</button></div>}
       {children}
     </CreditContext.Provider>

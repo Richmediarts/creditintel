@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { CreditOverview } from './CreditOverview'
 import { Upload } from 'lucide-react'
 import Link from 'next/link'
 import { Card, CardContent } from '@/components/ui/card'
@@ -52,6 +53,10 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <CreditOverview data={creditData} />
+      <details className="group">
+        <summary className="cursor-pointer py-4 font-semibold text-blue-700 dark:text-blue-300">Detailed statistics, comparisons and findings</summary>
+        <div className="space-y-6">
       <h2 className="font-semibold">{globalSummary.sourceBureau} overview · most reported accounts</h2>
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
         <SummaryStat label="Total Accounts" value={globalSummary.totalAccounts} />
@@ -224,6 +229,8 @@ export function DashboardPage() {
           </CardContent>
         </Card>
       )}
+        </div>
+      </details>
     </div>
   )
 }
