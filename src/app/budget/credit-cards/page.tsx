@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { managementUrl, mobileDevice } from '@/lib/utils/card-management'
+import { cardLinks, mobileDevice } from '@/lib/utils/card-management'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -64,7 +64,10 @@ const subscribeDevice = () => () => {}
 function ManageOnline({ website, name }: { website: string, name: string }) {
   const mobile = React.useSyncExternalStore(subscribeDevice, () => mobileDevice(navigator), () => false)
   const web = normalizeUrl(website)
-  const href = managementUrl(web, mobile)
+  const platform = !mobile ? 'desktop' : /Android/i.test(navigator.userAgent) ? 'android' : 'ios'
+  const chrome = platform === 'android' && /Chrome\//.test(navigator.userAgent) &&
+    !/; wv|SamsungBrowser|EdgA|OPR\//.test(navigator.userAgent)
+  const { href, store } = cardLinks(web, platform, chrome)
   // A direct tap on a normal anchor lets the OS resolve verified app links.
   return (
     <span className="inline-flex flex-wrap items-center gap-x-4 text-sm text-blue-600 dark:text-blue-400">
@@ -73,6 +76,11 @@ function ManageOnline({ website, name }: { website: string, name: string }) {
         className="inline-flex min-h-11 items-center gap-1 hover:underline">
         Manage online <ExternalLink className="w-3 h-3" />
       </a>
+      {store && (
+        <a href={store} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">
+          {platform === 'ios' ? 'App Store' : 'Google Play'}
+        </a>
+      )}
       {href !== web && (
         <a href={web} target="_blank" rel="noopener noreferrer" aria-label={'Website · ' + name}
           className="inline-flex min-h-11 items-center underline">Website</a>

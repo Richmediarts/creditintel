@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { managementUrl, mobileDevice } from '../lib/utils/card-management'
+import { cardLinks, managementUrl, mobileDevice } from '../lib/utils/card-management'
 
 it.each([
   ['iPhone','iPhone',5,true], ['iPad','iPad',5,true], ['Macintosh','MacIntel',5,true],
@@ -22,4 +22,33 @@ it.each(['https://www.paypal.com.example.org/', 'https://dashboard.missionlane.c
   'https://www.paypal.com@other.example/', 'https://www.paypal.com:1234/', 'invalid'
 ])('keeps specific paths and unrecognized links intact: %s',web=>{
   expect(managementUrl(web,true)).toBe(web)
+})
+
+it.each([
+  ['myaccounts.capitalone.com','com.konylabs.capitalone','www.capitalone.com/sign-in/'],
+  ['www.brightway.onemainfinancial.com','com.springleaf.omf.cards.prod','www.brightway.onemainfinancial.com/'],
+  ['asc.syf.com','com.syf.mysynchrony','www.synchrony.com/ul'],
+])('uses fixed Android destinations for %s', (host,id,destination)=>{
+  const web = 'https://'+host+'/path?private=123'
+  expect(cardLinks(web,'desktop')).toEqual({href:web})
+  expect(cardLinks(web,'android')).toEqual({href:'https://'+destination})
+  const {href} = cardLinks(web,'android',true)
+  expect(href).toContain('intent://'+destination+'#Intent;scheme=https;package='+id+';')
+  expect(href).toContain('S.browser_fallback_url='+encodeURIComponent('https://'+destination)+';end')
+  expect(href).not.toContain('private')
+})
+it('uses Synchrony universal links on iOS and preserves PayPal routing',()=>{
+  expect(cardLinks('https://asc.syf.com/','ios').href).toBe('https://www.synchrony.com/ul')
+  expect(cardLinks('https://www.paypal.com/signin','android',true).href).toBe('https://www.paypal.com/myaccount/summary')
+})
+it.each(['concoracredit.myfinanceservice.com','access.creditonebank.com'])('keeps %s on web with optional store links',host=>{
+  const web='https://'+host+'/'
+  expect(cardLinks(web,'ios')).toEqual({href:web,store:expect.stringContaining('https://apps.apple.com/')})
+  expect(cardLinks(web,'android',true)).toEqual({href:web,store:expect.stringContaining('https://play.google.com/')})
+})
+it('does not use Wallet on Android or trust lookalike hosts',()=>{
+  expect(cardLinks('https://card.apple.com/','ios').store).toContain('1160481993')
+  for(const web of ['https://card.apple.com/','https://asc.syf.com.fake.com','https://foo@asc.syf.com','http://asc.syf.com','https://constructor']){
+    expect(cardLinks(web,'android',true)).toEqual({href:web})
+  }
 })
