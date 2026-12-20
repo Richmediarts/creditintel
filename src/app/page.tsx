@@ -4,7 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { CreditCard, Wallet } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
-import AuthForm from '@/components/auth/AuthForm'
+import Welcome from '@/components/auth/Welcome'
 
 function LandingOption({
   href,
@@ -36,23 +36,16 @@ export default function LandingPage() {
   const { user, loading } = useAuth()
 
   if (loading) return null
+  if (!user) return <Welcome />
 
   return (
-    <div className="min-h-[80vh] flex flex-col items-center justify-center px-4">
-      <div className="text-center mb-10">
-        <Image
-          src="/card-logos/NewRETTEEE.png"
-          alt="RETTEEE CreditIntel"
-          width={86}
-          height={86}
-          className="w-20 h-20 mx-auto mb-4"
-        />
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">RETTEEE CreditIntel</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">Choose a dashboard to continue</p>
+    <div className="mx-auto flex min-h-[72vh] max-w-3xl flex-col items-center justify-center gap-6">
+      <div className="w-full rounded-3xl bg-[radial-gradient(ellipse_at_center,#18246e,#04072A)] px-4 py-6 text-center shadow-lg">
+        <Image src="/brand/lockup.webp" alt="RETTEEE — New Life Legacy" width={960} height={300}
+          priority unoptimized className="mx-auto h-auto w-full max-w-[420px]" />
+        <h1 className="mt-4 text-lg font-semibold text-[#FFD58C]">Choose your dashboard</h1>
       </div>
-
-      {user ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-lg w-full">
+      <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
           <LandingOption
             href="/dashboard"
             icon={CreditCard}
@@ -67,12 +60,7 @@ export default function LandingPage() {
             description="Manage budgets, paychecks, bills, and bank accounts."
             color="emerald"
           />
-        </div>
-      ) : (
-        <div className="w-full max-w-sm">
-          <AuthForm initialMode="signin" />
-        </div>
-      )}
+      </div>
     </div>
   )
 }

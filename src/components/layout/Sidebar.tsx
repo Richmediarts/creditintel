@@ -140,13 +140,13 @@ export function Sidebar({ darkMode, toggleDarkMode, collapsed, setCollapsed, mob
           {!collapsed && (
             <Link href="/" className="flex items-center gap-2">
               <Image
-                src="/card-logos/NewRETTEEE.png"
+                src={darkMode ? '/brand/lockup.webp' : '/brand/lockup-light.webp'}
                 alt="RETTEEE CreditIntel"
-                width={86}
-                height={86}
-                className="w-8 h-8"
+                width={960}
+                height={300}
+                unoptimized
+                className="h-auto w-[176px] max-w-full"
               />
-              <span className="font-bold text-gray-900 dark:text-white text-sm">RETTEEE CreditIntel</span>
             </Link>
           )}
           <button aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} onClick={() => setCollapsed(!collapsed)} className="hidden lg:block text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">

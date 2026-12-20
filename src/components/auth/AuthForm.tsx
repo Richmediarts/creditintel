@@ -100,27 +100,22 @@ export default function AuthForm({ initialMode }: { initialMode: 'signin' | 'sig
 
       {mode === 'signin' && (
         <>
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-sm">
             <Link href="/forgot-password" className="py-2 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
               Forgot password?
             </Link>
-            <span className="text-gray-400 dark:text-gray-500">
+            <span className="text-gray-500 dark:text-gray-400">
               Forgot email? Ask your admin
             </span>
           </div>
 
-          <div className="rounded-lg bg-amber-50 dark:bg-slate-900 border border-amber-200 dark:border-slate-600 p-4">
-            <p className="text-sm leading-6 break-words text-amber-900 dark:text-slate-100 [&_strong]:font-semibold dark:[&_strong]:text-sky-200">
-              <strong>Try the demo:</strong> sign in with <strong>example@retteewealth.me</strong> / <strong>example123</strong> to explore the score simulator and budget pages (read-only, mirrors the admin data). Editing, deleting, and account settings are locked.
-            </p>
-          </div>
         </>
       )}
 
       <button
         type="submit"
         disabled={submitting}
-        className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white text-base font-medium rounded-lg transition-colors"
+        className="w-full py-3.5 bg-[#0C1352] hover:bg-[#232C9E] dark:bg-[#FFD58C] dark:text-[#04072A] dark:hover:bg-[#F08A1F] disabled:bg-blue-400 text-white text-base font-medium rounded-lg transition-colors"
       >
         {submitting ? (mode === 'signup' ? 'Creating account...' : 'Signing in...') : mode === 'signup' ? 'Create Account' : 'Sign In'}
       </button>
@@ -159,6 +154,16 @@ export default function AuthForm({ initialMode }: { initialMode: 'signin' | 'sig
           </>
         )}
       </div>
+      {mode === 'signin' && (
+        <details className="border-t border-[#b88a48]/30 text-sm">
+          <summary className="cursor-pointer py-3 text-center font-medium text-[#795018] dark:text-[#FFD58C]">Explore the read-only demo</summary>
+          <div className="rounded-lg bg-amber-50 dark:bg-slate-900 border border-amber-200 dark:border-slate-600 p-4">
+            <p className="text-sm leading-6 break-words text-amber-900 dark:text-slate-100 [&_strong]:font-semibold dark:[&_strong]:text-sky-200">
+              <strong>Try the demo:</strong> sign in with <strong>example@retteewealth.me</strong> / <strong>example123</strong> to explore the score simulator and budget pages (read-only, mirrors the admin data). Editing, deleting, and account settings are locked.
+            </p>
+          </div>
+        </details>
+      )}
     </form>
   )
 }
