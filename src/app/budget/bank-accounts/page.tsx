@@ -2,12 +2,13 @@
 
 import { formatSyncedAt } from '@/lib/utils/sync-timestamp'
 
+import { ManageOnline } from '@/components/ManageOnline'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   Wallet, CreditCard, TrendingUp, PlusCircle, ArrowRight,
-  Landmark, WalletCards, Edit, Trash2, DollarSign, Upload, ExternalLink, Car,
+  Landmark, WalletCards, Edit, Trash2, DollarSign, Upload, Car,
   RefreshCw, Loader2, Receipt,
 } from 'lucide-react'
 import { Card, CardContent, CardTitle } from '@/components/ui/card'
@@ -70,13 +71,6 @@ function formatTxDate(v: string): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${String(d.getFullYear()).slice(-2)}`
 }
-
-function normalizeUrl(url: string): string {
-  const trimmed = url.trim()
-  if (!trimmed) return ''
-  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
-}
-
 
 export default function BankAccountsPage() {
   const { user, loading: authLoading } = useAuth()
@@ -332,17 +326,9 @@ export default function BankAccountsPage() {
         return (
           <div key={groupName}>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-2 px-1">
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+              <h3 className="max-w-full text-sm font-semibold text-gray-700 dark:text-gray-300">
                 {groupWebsite ? (
-                  <a
-                    href={normalizeUrl(groupWebsite)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline"
-                  >
-                    {groupName}
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                  <ManageOnline website={groupWebsite} name={groupName} label={groupName} heading />
                 ) : (
                   groupName
                 )}
@@ -376,16 +362,12 @@ export default function BankAccountsPage() {
                   )}
                 </div>
                 <p className="text-sm text-gray-500 dark:text-gray-400 [overflow-wrap:anywhere]">
-                  {account.institution ? (
-                    account.website ? (
-                      <a href={normalizeUrl(account.website)} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">{account.institution}</a>
-                    ) : (
-                      account.institution
-                    )
-                  ) : null}
+                  {account.website?.trim() ? (
+                    <ManageOnline website={account.website} name={account.name} label={account.institution || 'Manage online'} />
+                  ) : account.institution}
                   {account.institution && account.account_number_last4 && <span className="mx-1">&middot;</span>}
                   {account.account_number_last4 && <span>****{account.account_number_last4}</span>}
-                  {!account.institution && !account.account_number_last4 && (
+                  {!account.institution && !account.website?.trim() && !account.account_number_last4 && (
                     <span className="capitalize">{account.account_type}</span>
                   )}
                   {account.institution && !account.account_number_last4 && (

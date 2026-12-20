@@ -52,3 +52,23 @@ it('does not use Wallet on Android or trust lookalike hosts',()=>{
     expect(cardLinks(web,'android',true)).toEqual({href:web})
   }
 })
+
+it.each([
+  ['www.pnc.com','303113127','com.pnc.ecommerce.mobile'],
+  ['banking.firsttechfed.com','1072402877','com.firsttech.firsttech'],
+  ['mypennymac.pennymac.com','1349950272','com.pennymac.app'],
+])('keeps the original %s account URL and offers official mobile listings',(host,apple,google)=>{
+  const web='https://'+host+'/user/login?return=overview'
+  expect(cardLinks(web,'desktop')).toEqual({href:web})
+  expect(cardLinks(web,'ios')).toEqual({href:web,store:'https://apps.apple.com/us/app/id'+apple})
+  expect(cardLinks(web,'android',true)).toEqual({href:web,store:'https://play.google.com/store/apps/details?id='+google})
+})
+it('routes Bridgecrest and preserves specific loan paths',()=>{
+  const web='https://www2.bridgecrest.com/account'
+  expect(cardLinks(web,'desktop').href).toBe(web)
+  expect(cardLinks(web,'ios').href).toBe(web)
+  expect(cardLinks(web,'android',true).href).toBe('intent://www2.bridgecrest.com/account#Intent;scheme=https;package=com.bridgecrest.customerportal;S.browser_fallback_url='+encodeURIComponent(web)+';end')
+  for(const other of [web+'/details','https://www2.bridgecrest.com.example.org/account','https://banking.firsttechfed.com.example.org/']){
+    expect(cardLinks(other,'android',true)).toEqual({href:other})
+  }
+})
