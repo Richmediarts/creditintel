@@ -1,0 +1,13 @@
+{
+  "name":"RETTEEE CreditIntel",
+  "short_name":"CreditIntel",
+  "id":"/",
+  "start_url":"/dashboard",
+  "display":"standalone",
+  "background_color":"#ffffff",
+  "theme_color":"#172554",
+  "icons":[
+    {"src":"/push-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/push-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}

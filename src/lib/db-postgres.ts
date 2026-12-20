@@ -561,4 +561,13 @@ export async function initPostgresSchema() {
     ADD COLUMN IF NOT EXISTS manual_due_updated_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS due_day INTEGER;`
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS card_push_devices (
+      endpoint TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      keys_json TEXT NOT NULL,
+      last_sent_day TEXT,
+      claimed_at TIMESTAMPTZ
+    )
+  `
 }

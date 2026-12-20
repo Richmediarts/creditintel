@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth-context'
 import { PlaidLinkButton } from '@/components/PlaidLinkButton'
 import { CardReminders } from '@/components/budget/CardReminders'
+import { CardPush } from '@/components/budget/CardPush'
 import { CardDueDetails } from '@/components/budget/CardDueDetails'
 import { formatCardDate } from '@/lib/utils/card-due-dates'
 
@@ -544,6 +545,7 @@ export default function CreditCardsPage() {
       </div>
 
       {cardsLoaded && !cardsLoadError && <CardReminders cards={cards} />}
+      {!user?.isExample && <CardPush />}
       {message && (
         <div className="rounded-lg bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 px-4 py-3 text-sm text-green-700 dark:text-green-300">
           {message}
