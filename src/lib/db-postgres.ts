@@ -87,6 +87,9 @@ export async function initPostgresSchema() {
     );
   `
   await sql`
+    ALTER TABLE fico_scores ADD COLUMN IF NOT EXISTS history JSONB NOT NULL DEFAULT '{}'::jsonb
+  `
+  await sql`
     CREATE TABLE IF NOT EXISTS budget_paychecks (
       id SERIAL PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id),

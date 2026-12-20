@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyToken } from '@/lib/auth'
+import { observations, validScore, saveObservation } from '@/lib/score-history'
+import { validBillDate } from '@/lib/utils/bill-dates'
+import type { Bureau, FicoScores } from '@/types'
 import { getDb } from '@/lib/db'
 
 function getAuthUser(request: NextRequest) {
@@ -15,11 +18,13 @@ export async function GET(request: NextRequest) {
   }
 
   const db = getDb()
-  const rows = (await db.prepare('SELECT bureau, score, date_updated FROM fico_scores WHERE user_id = ?').all(auth.userId)) as any[]
-
-  const scores: Record<string, { score: number | null; dateUpdated: string }> = {}
+  const rows = await db.prepare(`
+    SELECT bureau, score, to_char(date_updated,'YYYY-MM-DD') AS day, history
+    FROM fico_scores WHERE user_id = ?
+  `).all(auth.userId) as {bureau:Bureau, score:number|null, day:string|null, history:Record<string,number>}[]
+  const scores: FicoScores = {}
   for (const r of rows) {
-    scores[r.bureau] = { score: r.score, dateUpdated: r.date_updated }
+    scores[r.bureau] = { score: r.score, dateUpdated: r.score != null && r.day ? r.day + 'T12:00:00' : null, history: observations(r.history,r.day,r.score) }
   }
 
   return NextResponse.json({ scores })
@@ -32,23 +37,17 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { bureau, score } = await request.json()
-    if (!bureau || score === undefined) {
-      return NextResponse.json({ error: 'Bureau and score required' }, { status: 400 })
+    const today = new Date().toISOString().slice(0,10)
+    const { bureau, score, day = today } = await request.json()
+    // Allow tomorrow UTC only when it is already today in the easternmost time zone.
+    const lastDay = new Date(Date.now()+14*3600000).toISOString().slice(0,10)
+    if (!['Experian','Equifax','TransUnion'].includes(bureau) ||
+        (score !== null && !validScore(score)) || !validBillDate(day) || day > lastDay) {
+      return NextResponse.json({ error: 'Check the bureau, score and observation date.' }, { status: 400 })
     }
-    if (score !== null && (score < 300 || score > 850)) {
-      return NextResponse.json({ error: 'Score must be between 300 and 850' }, { status: 400 })
-    }
-
-    const db = getDb()
-    await db.prepare(`
-      INSERT INTO fico_scores (user_id, bureau, score, date_updated)
-      VALUES (?, ?, ?, NOW())
-      ON CONFLICT(user_id, bureau) DO UPDATE SET score = excluded.score, date_updated = NOW()
-    `).run(auth.userId, bureau, score)
-
+    await getDb().prepare(saveObservation).run(auth.userId, bureau, score, day)
     return NextResponse.json({ success: true })
-  } catch (e: unknown) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Failed to save score' }, { status: 500 })
+  } catch {
+    return NextResponse.json({ error: 'Failed to save score' }, { status: 500 })
   }
 }

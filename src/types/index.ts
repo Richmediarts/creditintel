@@ -230,6 +230,7 @@ export interface User {
 }
 
 export interface FicoScoreEntry {
+  history?: import('@/lib/score-history').Observation[]
   score: number | null
   dateUpdated: string | null
 }

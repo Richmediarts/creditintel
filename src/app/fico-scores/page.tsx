@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { ScoreTrends } from '@/components/ScoreTrends'
 import {
   ArrowLeft, Pencil, Check, X, ExternalLink, AlertCircle, Info,
   Shield, CreditCard, Home, TrendingUp,
@@ -63,6 +64,12 @@ export default function FicoScoresPage() {
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<Bureau | null>(null)
   const [editValue, setEditValue] = useState('')
+  const [day,setDay] = useState('')
+  const [error,setError] = useState('')
+  const today = () => {
+    const now = new Date()
+    return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  }
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -71,47 +78,41 @@ export default function FicoScoresPage() {
   }, [user, authLoading])
 
   const fetchScores = async () => {
-    const res = await fetch('/api/fico-scores')
-    if (res.ok) {
-      const data = await res.json()
-      setScores(data.scores)
-    }
-    setLoading(false)
+    try {
+      const res = await fetch('/api/fico-scores',{cache:'no-store'})
+      if (!res.ok) throw new Error()
+      setScores((await res.json()).scores)
+      setError('')
+    } catch {
+      setError('Unable to load scores. Reload to check your saved entries.')
+    } finally { setLoading(false) }
   }
 
   const handleEdit = (bureau: Bureau) => {
-    const current = scores[bureau]?.score
-    setEditValue(current ? String(current) : '')
+    setEditValue(String(scores[bureau]?.score ?? ''))
+    setDay(today())
     setEditing(bureau)
   }
 
-  const handleSave = async (bureau: Bureau) => {
-    const val = editValue.trim()
-    if (!val) return
-    const num = parseInt(val, 10)
-    if (isNaN(num) || num < 300 || num > 850) return
-
+  const handleSave = async (bureau: Bureau, clear = false) => {
+    const score = clear ? null : Number(editValue)
+    if (clear && !window.confirm('Clear the current '+bureau+' score? Dated history will be kept.')) return
+    if (!clear && (!/^\d{3}$/.test(editValue) || Number(score)<300 || Number(score)>850 || !day || day>today())) {
+      setError('Enter a whole score from 300 to 850 and a date through today.')
+      return
+    }
     setSaving(true)
-    await fetch('/api/fico-scores', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bureau, score: num }),
-    })
-    setEditing(null)
-    setSaving(false)
-    fetchScores()
-  }
-
-  const handleClear = async (bureau: Bureau) => {
-    setSaving(true)
-    await fetch('/api/fico-scores', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bureau, score: null }),
-    })
-    setEditing(null)
-    setSaving(false)
-    fetchScores()
+    try {
+      const res = await fetch('/api/fico-scores', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({bureau,score,day:clear ? today() : day}),
+      })
+      if (!res.ok) throw new Error()
+      setEditing(null)
+      await fetchScores()
+    } catch {
+      setError('Save not confirmed. Check the score and date, then retry.')
+    } finally { setSaving(false) }
   }
 
   if (authLoading) return <div className="text-center py-20 text-gray-500">Loading...</div>
@@ -126,8 +127,10 @@ export default function FicoScoresPage() {
         <h1 className="text-xl font-bold text-gray-900 dark:text-white">FICO® Scores</h1>
       </div>
 
-      {/* Score Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <p className="text-sm">Save one score per bureau per date. Choose an earlier date to add history or correct an entry. The newest date sets your current score.</p>
+      {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+      {loading && <p>Loading scores…</p>}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         {BUREAUS.map(bureau => {
           const entry = scores[bureau]
           const score = entry?.score ?? null
@@ -142,8 +145,8 @@ export default function FicoScoresPage() {
                   {score !== null && (
                     <button
                       onClick={() => handleEdit(bureau)}
-                      className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                      title="Edit score"
+                      className="min-h-11 min-w-11 flex items-center justify-center text-blue-600 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                      disabled={saving || loading} aria-label={'Record score for '+bureau} title="Record score"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
@@ -153,7 +156,7 @@ export default function FicoScoresPage() {
                 {editing === bureau ? (
                   <div className="space-y-3">
                     <input
-                      type="number"
+                      type="number" aria-label={bureau+' score'}
                       value={editValue}
                       onChange={e => setEditValue(e.target.value)}
                       min={300}
@@ -162,7 +165,12 @@ export default function FicoScoresPage() {
                       autoFocus
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white text-center text-2xl font-bold"
                     />
-                    <div className="flex gap-2">
+                    <label className="block text-sm">Score date
+                      <input type="date" max={today()} value={day} onChange={e=>setDay(e.target.value)}
+                        className="mt-1 block w-full min-w-0 rounded-lg border bg-white px-2 py-3 dark:bg-slate-800"/>
+                    </label>
+                    {entry?.history?.some(p=>p.day===day) && <p className="text-sm">Saving replaces the score for this date.</p>}
+                    <div className="flex flex-wrap gap-2">
                       <Button size="sm" onClick={() => handleSave(bureau)} disabled={saving} className="flex-1 justify-center">
                         <Check className="w-3.5 h-3.5 mr-1" /> Save
                       </Button>
@@ -172,10 +180,10 @@ export default function FicoScoresPage() {
                     </div>
                     {score !== null && (
                       <button
-                        onClick={() => handleClear(bureau)}
-                        className="text-xs text-gray-400 hover:text-red-500 w-full text-center"
+                        onClick={() => handleSave(bureau,true)}
+                        disabled={saving} className="min-h-11 text-sm text-red-600 dark:text-red-300 w-full text-center"
                       >
-                        Clear score
+                        Clear current score
                       </button>
                     )}
                   </div>
@@ -196,8 +204,8 @@ export default function FicoScoresPage() {
                       <span>850</span>
                     </div>
                     {dateUpdated && (
-                      <p className="text-[10px] text-gray-400 mt-2 text-center">
-                        Updated: {new Date(dateUpdated).toLocaleDateString()}
+                      <p className="text-sm text-gray-600 dark:text-gray-300 mt-2 text-center">
+                        Updated: {new Date(dateUpdated.slice(0,10)+'T12:00:00').toLocaleDateString()}
                       </p>
                     )}
                   </>
@@ -224,6 +232,7 @@ export default function FicoScoresPage() {
         </div>
       )}
 
+      {!loading && <ScoreTrends scores={scores}/>}
       {/* Score Range Reference */}
       <Card>
         <CardContent className="p-4">

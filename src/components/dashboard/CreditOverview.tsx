@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ScoreTrends } from '@/components/ScoreTrends'
 import { ArrowUpRight, CalendarDays, ChartNoAxesCombined, CreditCard, Upload, Wallet, CircleAlert } from 'lucide-react'
 import type { Bureau, CreditData, FicoScores } from '@/types'
 import { useCredit } from '@/lib/store/creditStore'
@@ -127,6 +128,7 @@ export function CreditOverview({data}: {data: CreditData}) {
         </div>
       })}
     </section>
+    {scores && <ScoreTrends scores={scores}/>}
     <nav aria-label="Credit shortcuts" className={panel+' flex flex-wrap justify-between gap-x-4 !py-2'}>
       {[['Accounts','summary'],['Inquiries','inquiries'],['Disputes','disputes'],['Letters','letters'],['Export','export']].map(([label,path]) =>
         <Link className={action} key={path} href={'/'+path}>{label}<ArrowUpRight size={16}/></Link>)}
