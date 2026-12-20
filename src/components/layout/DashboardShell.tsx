@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
+import { DashboardCardReminders } from '@/components/budget/CardReminders'
 import { Lock } from 'lucide-react'
 import { CreditProvider } from '@/lib/store/creditStore'
 import { AuthProvider, useAuth } from '@/lib/auth-context'
@@ -42,6 +43,7 @@ function DashboardSwitcher() {
 }
 
 function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
   const { user, loading } = useAuth()
   const { darkMode, toggleDarkMode } = useTheme()
   const [collapsed, setCollapsed] = useState(false)
@@ -71,6 +73,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
         )}
         <DashboardSwitcher />
         <main className={`wealth-page min-w-0 p-4 lg:p-6 ${isExample ? 'readonly-mode' : ''}`}>
+          {(pathname === '/dashboard' || pathname === '/budget') && <DashboardCardReminders key={user.id} />}
           {children}
         </main>
       </div>
