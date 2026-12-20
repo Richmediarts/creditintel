@@ -570,4 +570,9 @@ export async function initPostgresSchema() {
       claimed_at TIMESTAMPTZ
     )
   `
+  await sql`
+    ALTER TABLE card_push_devices
+    ADD COLUMN IF NOT EXISTS test_requested_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS test_status TEXT
+  `
 }
