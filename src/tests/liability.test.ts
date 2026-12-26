@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { estimateLiability, validateLiabilityTerms, sumLiens } from '@/lib/utils/liability'
 
+it('validates optional calendar dates', () => {
+  expect(validateLiabilityTerms({ due_date: '2028-02-29' })).toBeNull()
+  expect(validateLiabilityTerms({ due_date: null })).toBeNull()
+  expect(validateLiabilityTerms({ due_date: '2027-02-29' })).toMatch(/due date/)
+})
+
 describe('liability interest estimates', () => {
   it('keeps an unknown APR distinct from zero interest', () => {
     expect(estimateLiability(1000, null, 100)).toMatchObject({ status: 'unknown_rate', monthlyInterest: null, totalRemaining: null })

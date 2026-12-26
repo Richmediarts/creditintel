@@ -12,7 +12,7 @@ beforeEach(() => {
     institution TEXT, account_number_last4 TEXT, current_balance REAL,
     website TEXT, is_active INTEGER, is_income_account INTEGER, interest_rate REAL,
     plaid_account_id TEXT, plaid_item_id INTEGER, loan_kind TEXT DEFAULT 'other',
-    monthly_payment REAL, include_in_available INTEGER DEFAULT 1, liens TEXT DEFAULT '[]', principal_interest_payment REAL
+    due_date TEXT, monthly_payment REAL, include_in_available INTEGER DEFAULT 1, liens TEXT DEFAULT '[]', principal_interest_payment REAL
   )`)
   state.db = { prepare: (query: string) => ({
     all: async (...args: unknown[]) => sqlite.prepare(query).all(...args),
@@ -25,6 +25,16 @@ beforeEach(() => {
 })
 afterEach(() => sqlite.close())
 describe('liability persistence and asset separation', () => {
+  it('saves, preserves, edits and clears a liability due date', async () => {
+    const id = await addBankAccount(1, { name: 'Loan', account_type: 'loan', due_date: '2027-01-31' })
+    const read = () => sqlite.prepare('SELECT due_date FROM budget_bank_accounts WHERE id=?').pluck().get(id)
+    await updateBankAccount(1, id, { current_balance: 300 })
+    expect(read()).toBe('2027-01-31')
+    await updateBankAccount(1, id, { due_date: '2027-02-28' })
+    expect(read()).toBe('2027-02-28')
+    await updateBankAccount(1, id, { due_date: null })
+    expect(read()).toBeNull()
+  })
   it('stores a law settlement with unknown APR and payment without counting it as cash', async () => {
     const id = await addBankAccount(1, { name: 'WoodStock - Law Settlement', account_type: 'loan', loan_kind: 'settlement', current_balance: 1000 })
     expect(sqlite.prepare('SELECT loan_kind,interest_rate,monthly_payment,current_balance FROM budget_bank_accounts WHERE id=?').get(id))

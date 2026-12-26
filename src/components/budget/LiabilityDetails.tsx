@@ -3,7 +3,7 @@
 import { estimateLiability, LIABILITY_LABELS, sumLiens, type MortgageLien, type LiabilityKind } from '@/lib/utils/liability'
 
 const fmt = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
-export interface LiabilityFormValue { loan_kind: LiabilityKind; interest_rate: string; monthly_payment: string; liens?: { name: string; amount: number | null }[]; principal_interest_payment?: string }
+export interface LiabilityFormValue { loan_kind: LiabilityKind; interest_rate: string; monthly_payment: string; due_date: string; liens?: { name: string; amount: number | null }[]; principal_interest_payment?: string }
 
 export function LiabilityFields({ value, onChange, disabled = false }: {
   value: LiabilityFormValue
@@ -26,6 +26,10 @@ export function LiabilityFields({ value, onChange, disabled = false }: {
       <label className="text-xs font-medium">Monthly payment ($)
         <input className={inputClass} type="number" min="0" step="0.01" placeholder="Unknown" value={value.monthly_payment}
           onChange={event => onChange({ ...value, monthly_payment: event.target.value })} />
+      </label>
+      <label className="text-xs font-medium">Due date (optional)
+        <input className={inputClass} type="date" value={value.due_date}
+          onChange={event => onChange({ ...value, due_date: event.target.value })} />
       </label>
       {value.loan_kind === 'mortgage' && (
         <>
@@ -61,7 +65,8 @@ export function LiabilityFields({ value, onChange, disabled = false }: {
   )
 }
 
-export function LiabilityDetails({ balance, apr, payment, kind, liens = [], principalInterest }: {
+export function LiabilityDetails({ dueDate, balance, apr, payment, kind, liens = [], principalInterest }: {
+  dueDate?: string | null
   balance: number; apr: number | null; payment: number | null; kind?: LiabilityKind; liens?: MortgageLien[]; principalInterest?: number | null
 }) {
   const estimate = estimateLiability(balance, apr, kind === 'mortgage' ? principalInterest : payment)
@@ -70,6 +75,7 @@ export function LiabilityDetails({ balance, apr, payment, kind, liens = [], prin
     ['Recorded balance owed', fmt(balance)],
     ['Annual interest rate', apr == null ? 'Unknown' : apr + '%'],
     ['Monthly payment', payment == null ? 'Unknown' : fmt(payment)],
+    ['Due date', dueDate ? new Date(dueDate).toLocaleDateString('en-US', { dateStyle: 'medium', timeZone: 'UTC' }) : 'Not set'],
     ['Estimated next month interest', estimate.monthlyInterest == null ? 'Unknown' : fmt(estimate.monthlyInterest)],
     ['Estimated principal in next payment', estimate.principalNextPayment == null ? 'Unknown' : fmt(estimate.principalNextPayment)],
     ['Estimated months to payoff', estimate.payoffMonths == null ? 'Unknown' : String(estimate.payoffMonths)],

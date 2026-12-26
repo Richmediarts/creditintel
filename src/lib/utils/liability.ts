@@ -46,6 +46,13 @@ export function estimateLiability(balance: number, apr: number | null | undefine
 
 export function validateLiabilityTerms(data: Record<string, unknown>): string | null {
   if (data.loan_kind !== undefined && !['auto', 'settlement', 'mortgage', 'other'].includes(String(data.loan_kind))) return 'Choose Auto Loan, Law Settlement, Mortgage, or Other Loan.'
+  if (data.due_date != null) {
+    const date = data.due_date
+    if (typeof date !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date) ||
+        !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+      return 'Enter a valid due date.'
+    }
+  }
   for (const [field, label] of [['interest_rate', 'Annual interest rate'], ['monthly_payment', 'Monthly payment'], ['principal_interest_payment', 'Principal-and-interest payment']] as const) {
     const value = data[field]
     if (value !== undefined && value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0)) return label + ' must be zero or a positive number, or left unknown.'

@@ -30,6 +30,7 @@ interface BankAccount {
   is_income_account: number
   interest_rate: number | null
   loan_kind?: LiabilityKind
+  due_date?: string | null
   monthly_payment?: number | null
   liens?: MortgageLien[]
   principal_interest_payment?: number | null
@@ -49,6 +50,7 @@ const EMPTY_FORM = {
   is_income_account: false,
   loan_kind: 'other' as LiabilityKind,
   interest_rate: '',
+  due_date: '',
   monthly_payment: '',
   liens: [] as { name: string; amount: number | null }[],
   principal_interest_payment: '',
@@ -82,7 +84,7 @@ export default function BankAccountsPage() {
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
-  const [editLiability, setEditLiability] = useState<LiabilityFormValue>({ loan_kind: 'other', interest_rate: '', monthly_payment: '' })
+  const [editLiability, setEditLiability] = useState<LiabilityFormValue>({ loan_kind: 'other', interest_rate: '', due_date: '', monthly_payment: '' })
   const [editBalance, setEditBalance] = useState('')
   const [editError, setEditError] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
@@ -199,6 +201,7 @@ export default function BankAccountsPage() {
           loan_kind: form.loan_kind,
           liens: form.liens,
           principal_interest_payment: form.principal_interest_payment.trim() === '' ? null : Number(form.principal_interest_payment),
+          due_date: isLiability ? form.due_date || null : null,
           monthly_payment: isLiability && form.monthly_payment.trim() !== '' ? Number(form.monthly_payment) : null,
         }),
       })
@@ -216,7 +219,7 @@ export default function BankAccountsPage() {
     setEditingId(account.id)
     editingOriginalRef.current = account
     setEditName(account.name)
-    setEditLiability({ loan_kind: account.loan_kind || 'other', interest_rate: account.interest_rate == null ? '' : String(account.interest_rate), monthly_payment: account.monthly_payment == null ? '' : String(account.monthly_payment), liens: account.liens ?? [], principal_interest_payment: account.principal_interest_payment == null ? '' : String(account.principal_interest_payment) })
+    setEditLiability({ due_date: account.due_date ?? '', loan_kind: account.loan_kind || 'other', interest_rate: account.interest_rate == null ? '' : String(account.interest_rate), monthly_payment: account.monthly_payment == null ? '' : String(account.monthly_payment), liens: account.liens ?? [], principal_interest_payment: account.principal_interest_payment == null ? '' : String(account.principal_interest_payment) })
     setEditError('')
     setEditBalance(account.current_balance.toString())
     setEditInstitution(account.institution || '')
@@ -255,6 +258,7 @@ export default function BankAccountsPage() {
           website: editWebsite,
           ...(balanceChanged ? { current_balance: balance } : {}),
           ...(editingOriginalRef.current?.account_type === 'loan' ? {
+            due_date: editLiability.due_date || null,
             loan_kind: editLiability.loan_kind,
             liens: editLiability.liens ?? [],
             principal_interest_payment: !editLiability.principal_interest_payment?.trim() ? null : Number(editLiability.principal_interest_payment),
@@ -433,7 +437,7 @@ export default function BankAccountsPage() {
             </div>
 
             {account.account_type === 'loan' && editingId !== account.id && (
-              <LiabilityDetails balance={account.current_balance} apr={account.interest_rate} payment={account.monthly_payment ?? null} kind={account.loan_kind} liens={account.liens} principalInterest={account.principal_interest_payment} />
+              <LiabilityDetails dueDate={account.due_date} balance={account.current_balance} apr={account.interest_rate} payment={account.monthly_payment ?? null} kind={account.loan_kind} liens={account.liens} principalInterest={account.principal_interest_payment} />
             )}
             {/* Inline edit fields */}
             {editingId === account.id && (
@@ -655,7 +659,7 @@ export default function BankAccountsPage() {
                 />
               </div>
               {form.account_type === 'loan' && <LiabilityFields
-                value={{ loan_kind: form.loan_kind, interest_rate: form.interest_rate, monthly_payment: form.monthly_payment, liens: form.liens, principal_interest_payment: form.principal_interest_payment }}
+                value={{ due_date: form.due_date, loan_kind: form.loan_kind, interest_rate: form.interest_rate, monthly_payment: form.monthly_payment, liens: form.liens, principal_interest_payment: form.principal_interest_payment }}
                 onChange={terms => setForm({ ...form, ...terms, liens: terms.liens ?? [], principal_interest_payment: terms.principal_interest_payment ?? '', name: !form.name && terms.loan_kind === 'settlement' ? 'WoodStock - Law Settlement' : form.name })}
                 disabled={saving} />}
               <div className="flex items-center gap-2 pt-5">

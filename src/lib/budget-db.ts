@@ -190,6 +190,7 @@ export interface BudgetBankAccount {
   loan_kind?: 'auto' | 'settlement' | 'mortgage' | 'other'
   liens?: { name: string; amount: number }[]
   principal_interest_payment?: number | null
+  due_date?: string | null
   monthly_payment?: number | null
   plaid_account_id?: string
   plaid_item_id?: number
@@ -617,7 +618,7 @@ export async function mergeBankAccountPlaid(userId: number, accountId: number, d
 export async function addBankAccount(userId: number, data: Partial<BudgetBankAccount>): Promise<number> {
   const db = getDb()
   const result = await db.prepare(
-    'INSERT INTO budget_bank_accounts (user_id, name, account_type, institution, account_number_last4, current_balance, website, is_active, is_income_account, interest_rate, plaid_account_id, plaid_item_id, loan_kind, monthly_payment, liens, principal_interest_payment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
+    'INSERT INTO budget_bank_accounts (user_id, name, account_type, institution, account_number_last4, current_balance, website, is_active, is_income_account, interest_rate, plaid_account_id, plaid_item_id, loan_kind, due_date, monthly_payment, liens, principal_interest_payment) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id'
   ).run(
     userId,
     data.name || '',
@@ -632,6 +633,7 @@ export async function addBankAccount(userId: number, data: Partial<BudgetBankAcc
     data.plaid_account_id || null,
     data.plaid_item_id || null,
     data.loan_kind || 'other',
+    data.due_date ?? null,
     data.monthly_payment ?? null,
     JSON.stringify(data.liens ?? []),
     data.principal_interest_payment ?? null
@@ -643,7 +645,7 @@ export async function updateBankAccount(userId: number, id: number, data: Partia
   // Update only supplied fields so Plaid refreshes preserve manually entered liability terms.
   const columns = ['name', 'account_type', 'institution', 'account_number_last4', 'current_balance',
     'website', 'is_active', 'is_income_account', 'interest_rate', 'plaid_account_id', 'plaid_item_id',
-    'loan_kind', 'monthly_payment', 'liens', 'principal_interest_payment'] as const
+    'loan_kind', 'due_date', 'monthly_payment', 'liens', 'principal_interest_payment'] as const
   const selected = columns.filter(column => data[column] !== undefined)
   if (!selected.length) return
   await getDb().prepare(
